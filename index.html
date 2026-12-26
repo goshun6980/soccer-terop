@@ -3,73 +3,156 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SoccerTelop ポータル</title>
+  <title>SoccerTelop Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Material+Symbols+Outlined&display=swap" rel="stylesheet">
-  <link href="css/style.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Material+Symbols+Outlined&family=Open+Sans:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --navy-jis: #223a70;
+      --navy-dark: #182952;
+      --surface: #f8f9fa;
+      --border: #dadce0;
+      --text-main: #202124;
+      --text-sub: #5f6368;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--surface);
+      color: var(--text-main);
+      font-family: "Open Sans", "BIZ UDPGothic", sans-serif;
+      display: flex;
+      flex-direction: column;
+    }
+    .top-bar {
+      background: var(--navy-jis);
+      color: #fff;
+      padding: 14px 24px;
+      border-bottom: 1px solid rgba(255,255,255,0.16);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .studio-wrap {
+      max-width: 960px;
+      width: 100%;
+      margin: 40px auto;
+      padding: 0 20px;
+    }
+    .launcher-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 20px;
+    }
+    .btn-studio {
+      border: 1.5px solid var(--navy-jis);
+      border-radius: 10px;
+      padding: 12px 18px;
+      font-weight: 700;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 48px;
+    }
+    .btn-studio-primary {
+      background: var(--navy-jis);
+      color: #fff;
+    }
+    .btn-studio-primary:hover { background: var(--navy-dark); color: #fff; }
+    .btn-studio-outline {
+      background: #fff;
+      color: var(--navy-jis);
+    }
+    .btn-studio-outline:hover { background: #eef2f8; color: var(--navy-dark); }
+    .meta-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.85rem;
+      color: var(--text-sub);
+      background: #f1f3f4;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 12px;
+    }
+  </style>
 </head>
-<body class="ctrl-body">
-  <header class="ctrl-header py-3 px-4 mb-4">
-    <div class="container d-flex align-items-center gap-2">
-      <span class="material-symbols-outlined text-warning fs-3">sports_soccer</span>
-      <h1 class="h4 mb-0 fw-bold">SoccerTelop 配信ポータル</h1>
-    </div>
+<body>
+  <header class="top-bar">
+    <span class="material-symbols-outlined">sports_soccer</span>
+    <h1 class="h5 m-0 fw-bold">SoccerTelop Studio</h1>
   </header>
 
-  <main class="container" style="max-width: 780px;">
-    <div class="row g-3 mb-4">
-      <div class="col-md-6">
-        <div class="card shadow-sm h-100">
-          <div class="card-body d-flex flex-column justify-content-between">
-            <div>
-              <h2 class="h5 fw-bold">操作画面（スマホ・タブレット）</h2>
-              <p class="text-muted small">得点・タイマー・交代・天候・CSV管理を行います。</p>
-            </div>
-            <a href="./controller.html" class="btn btn-navy btn-lg mt-2">コントローラーを開く</a>
-          </div>
-        </div>
-      </div>
-      <div class="col-md-6">
-        <div class="card shadow-sm h-100">
-          <div class="card-body d-flex flex-column justify-content-between">
-            <div>
-              <h2 class="h5 fw-bold">出力画面（OBSブラウザソース）</h2>
-              <p class="text-muted small">1920×1080 で読み込みます。透過とグリーンバックを選択できます。</p>
-            </div>
-            <div class="d-grid gap-2 mt-2">
-              <a href="./output.html?bg=transparent" target="_blank" class="btn btn-yellow">透過版を開く</a>
-              <a href="./output.html?bg=green" target="_blank" class="btn btn-outline-dark fw-bold">グリーンバック版を開く</a>
-            </div>
-          </div>
-        </div>
-      </div>
+  <main class="studio-wrap">
+    <div class="mb-4">
+      <h2 class="h4 fw-bold mb-2">放送テロップシステム</h2>
+      <p class="text-secondary mb-2">Firebase Realtime Database を介して、操作画面とOBSオーバーレイを同期します。</p>
+      <span class="meta-pill" id="viewport-mode">
+        <span class="material-symbols-outlined" style="font-size:18px;">devices</span>
+        <span>画面比率判定中...</span>
+      </span>
     </div>
 
-    <div class="card shadow-sm">
-      <div class="card-body">
-        <div class="fw-bold mb-2">OBS 貼り付け用 URL</div>
-        <div class="input-group mb-2">
-          <input type="text" class="form-control" id="obs-url-transparent" readonly>
-          <button class="btn btn-navy" type="button" onclick="copyUrl('obs-url-transparent')">コピー（透過）</button>
+    <div class="row g-4">
+      <div class="col-md-6">
+        <div class="launcher-card">
+          <div>
+            <div class="d-flex align-items-center gap-2 mb-2">
+              <span class="material-symbols-outlined" style="color:var(--navy-jis);">tune</span>
+              <h3 class="h5 fw-bold m-0">Controller（操作画面）</h3>
+            </div>
+            <p class="text-secondary small mb-0">
+              タイマー・得点・テロップ表示切替、選手CSV管理、試合・天候設定を行います。1:1より横長でデスクトップ配置になります。
+            </p>
+          </div>
+          <a class="btn-studio btn-studio-primary" href="controller.html">
+            <span class="material-symbols-outlined">open_in_new</span>
+            コントローラーを開く
+          </a>
         </div>
-        <div class="input-group">
-          <input type="text" class="form-control" id="obs-url-green" readonly>
-          <button class="btn btn-outline-dark fw-bold" type="button" onclick="copyUrl('obs-url-green')">コピー（緑）</button>
+      </div>
+
+      <div class="col-md-6">
+        <div class="launcher-card">
+          <div>
+            <div class="d-flex align-items-center gap-2 mb-2">
+              <span class="material-symbols-outlined" style="color:#202124;">live_tv</span>
+              <h3 class="h5 fw-bold m-0">Output（OBS出力画面）</h3>
+            </div>
+            <p class="text-secondary small mb-0">
+              OBSブラウザソース用の透過テロップ出力です。黒・灰基調で階層ごとの透過率制御を行います。
+            </p>
+          </div>
+          <div class="d-flex flex-wrap gap-2">
+            <a class="btn-studio btn-studio-outline flex-grow-1" href="output.html" target="_blank" rel="noopener">
+              通常表示
+            </a>
+            <a class="btn-studio btn-studio-outline flex-grow-1" href="output.html?bg=transparent" target="_blank" rel="noopener">
+              透過表示
+            </a>
+          </div>
         </div>
       </div>
     </div>
   </main>
 
   <script>
-    const base = new URL("./", window.location.href).href;
-    document.getElementById("obs-url-transparent").value = `${base}output.html?bg=transparent`;
-    document.getElementById("obs-url-green").value = `${base}output.html?bg=green`;
-
-    function copyUrl(id) {
-      const el = document.getElementById(id);
-      navigator.clipboard?.writeText(el.value);
-      el.select();
-    }
+    (function () {
+      var isDesktop = window.innerWidth > window.innerHeight;
+      var el = document.getElementById("viewport-mode").lastElementChild;
+      el.textContent = isDesktop ? "現在の比率: デスクトップ判定（横長）" : "現在の比率: モバイル判定（縦長/正方形）";
+    })();
   </script>
 </body>
 </html>
