@@ -209,9 +209,13 @@
     let selectedIn = { home: "", away: "" };
     let selectedOut = { home: "", away: "" };
 
-    function updateField(path, value) {
-      telopRef.child(path).set(value);
-    }
+function updateField(path, value) {
+  console.log("SEND:", path, value);
+  telopRef.child(path).set(value)
+    .then(() => console.log("SEND OK:", path))
+    .catch((err) => console.error("SEND ERR:", err));
+}
+
 
     telopRef.on("value", (snap) => {
       if (!snap.exists()) {
