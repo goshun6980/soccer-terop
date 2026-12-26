@@ -3,156 +3,71 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SoccerTelop Studio</title>
+  <title>サッカー生中継テロップシステム - ランチャー</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Material+Symbols+Outlined&family=Open+Sans:wght@500;600;700&display=swap" rel="stylesheet">
-  <style>
-    :root {
-      --navy-jis: #223a70;
-      --navy-dark: #182952;
-      --surface: #f8f9fa;
-      --border: #dadce0;
-      --text-main: #202124;
-      --text-sub: #5f6368;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      min-height: 100vh;
-      background: var(--surface);
-      color: var(--text-main);
-      font-family: "Open Sans", "BIZ UDPGothic", sans-serif;
-      display: flex;
-      flex-direction: column;
-    }
-    .top-bar {
-      background: var(--navy-jis);
-      color: #fff;
-      padding: 14px 24px;
-      border-bottom: 1px solid rgba(255,255,255,0.16);
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-    .studio-wrap {
-      max-width: 960px;
-      width: 100%;
-      margin: 40px auto;
-      padding: 0 20px;
-    }
-    .launcher-card {
-      background: #fff;
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 28px;
-      height: 100%;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 20px;
-    }
-    .btn-studio {
-      border: 1.5px solid var(--navy-jis);
-      border-radius: 10px;
-      padding: 12px 18px;
-      font-weight: 700;
-      text-decoration: none;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      min-height: 48px;
-    }
-    .btn-studio-primary {
-      background: var(--navy-jis);
-      color: #fff;
-    }
-    .btn-studio-primary:hover { background: var(--navy-dark); color: #fff; }
-    .btn-studio-outline {
-      background: #fff;
-      color: var(--navy-jis);
-    }
-    .btn-studio-outline:hover { background: #eef2f8; color: var(--navy-dark); }
-    .meta-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 0.85rem;
-      color: var(--text-sub);
-      background: #f1f3f4;
-      border: 1px solid var(--border);
-      border-radius: 999px;
-      padding: 6px 12px;
-    }
-  </style>
+  <link rel="stylesheet" href="css/style.css">
 </head>
-<body>
-  <header class="top-bar">
-    <span class="material-symbols-outlined">sports_soccer</span>
-    <h1 class="h5 m-0 fw-bold">SoccerTelop Studio</h1>
-  </header>
+<body class="launcher-body">
+  <main class="container py-5">
+    <div class="launcher-card mx-auto p-4 p-md-5">
+      <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
+        <div class="d-flex align-items-center gap-2">
+          <span class="material-symbols-outlined fs-2 text-kon">sports_soccer</span>
+          <h1 class="h4 mb-0 fw-bold">サッカー生中継テロップシステム</h1>
+        </div>
+        <span id="aspectBadge" class="badge border border-dark text-dark bg-white px-3 py-2 tabular-nums">判定中...</span>
+      </div>
 
-  <main class="studio-wrap">
-    <div class="mb-4">
-      <h2 class="h4 fw-bold mb-2">放送テロップシステム</h2>
-      <p class="text-secondary mb-2">Firebase Realtime Database を介して、操作画面とOBSオーバーレイを同期します。</p>
-      <span class="meta-pill" id="viewport-mode">
-        <span class="material-symbols-outlined" style="font-size:18px;">devices</span>
-        <span>画面比率判定中...</span>
-      </span>
-    </div>
+      <p class="text-secondary mb-4">
+        Firebase Realtime Database を使用したリアルタイム同期テロップシステムです。起動する画面を選択してください。
+      </p>
 
-    <div class="row g-4">
-      <div class="col-md-6">
-        <div class="launcher-card">
-          <div>
-            <div class="d-flex align-items-center gap-2 mb-2">
-              <span class="material-symbols-outlined" style="color:var(--navy-jis);">tune</span>
-              <h3 class="h5 fw-bold m-0">Controller（操作画面）</h3>
-            </div>
-            <p class="text-secondary small mb-0">
-              タイマー・得点・テロップ表示切替、選手CSV管理、試合・天候設定を行います。1:1より横長でデスクトップ配置になります。
-            </p>
-          </div>
-          <a class="btn-studio btn-studio-primary" href="controller.html">
-            <span class="material-symbols-outlined">open_in_new</span>
-            コントローラーを開く
+      <div class="row g-3">
+        <div class="col-12 col-md-4">
+          <a href="controller.html" class="launcher-tile btn btn-kon w-100 h-100 d-flex flex-column align-items-center justify-content-center p-4 text-center">
+            <span class="material-symbols-outlined fs-1 mb-2">tune</span>
+            <span class="fw-bold fs-5">コントローラー</span>
+            <span class="small mt-1 opacity-75">試合・タイマー・得点・テロップ操作</span>
+          </a>
+        </div>
+        <div class="col-12 col-md-4">
+          <a href="output.html" class="launcher-tile btn btn-outline-dark w-100 h-100 d-flex flex-column align-items-center justify-content-center p-4 text-center">
+            <span class="material-symbols-outlined fs-1 mb-2">tv</span>
+            <span class="fw-bold fs-5">出力画面（通常）</span>
+            <span class="small mt-1 text-secondary">プレビュー用（1920×1080基準）</span>
+          </a>
+        </div>
+        <div class="col-12 col-md-4">
+          <a href="output.html?transparent=1" class="launcher-tile btn btn-outline-dark w-100 h-100 d-flex flex-column align-items-center justify-content-center p-4 text-center">
+            <span class="material-symbols-outlined fs-1 mb-2">layers</span>
+            <span class="fw-bold fs-5">出力画面（透過）</span>
+            <span class="small mt-1 text-secondary">OBSブラウザソース用透過背景</span>
           </a>
         </div>
       </div>
 
-      <div class="col-md-6">
-        <div class="launcher-card">
-          <div>
-            <div class="d-flex align-items-center gap-2 mb-2">
-              <span class="material-symbols-outlined" style="color:#202124;">live_tv</span>
-              <h3 class="h5 fw-bold m-0">Output（OBS出力画面）</h3>
-            </div>
-            <p class="text-secondary small mb-0">
-              OBSブラウザソース用の透過テロップ出力です。黒・灰基調で階層ごとの透過率制御を行います。
-            </p>
-          </div>
-          <div class="d-flex flex-wrap gap-2">
-            <a class="btn-studio btn-studio-outline flex-grow-1" href="output.html" target="_blank" rel="noopener">
-              通常表示
-            </a>
-            <a class="btn-studio btn-studio-outline flex-grow-1" href="output.html?bg=transparent" target="_blank" rel="noopener">
-              透過表示
-            </a>
-          </div>
-        </div>
+      <div class="mt-4 pt-3 border-top small text-secondary d-flex flex-wrap justify-content-between gap-2">
+        <span>基準解像度: 1920×1080</span>
+        <span id="viewportInfo" class="tabular-nums">---</span>
       </div>
     </div>
   </main>
 
   <script>
-    (function () {
-      var isDesktop = window.innerWidth > window.innerHeight;
-      var el = document.getElementById("viewport-mode").lastElementChild;
-      el.textContent = isDesktop ? "現在の比率: デスクトップ判定（横長）" : "現在の比率: モバイル判定（縦長/正方形）";
-    })();
+    function updateAspectInfo() {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const isDesktop = w > h;
+      const badge = document.getElementById('aspectBadge');
+      const info = document.getElementById('viewportInfo');
+      badge.textContent = isDesktop ? 'デスクトップ判定 (横長)' : 'モバイル判定 (縦長)';
+      info.textContent = `${w} × ${h} px (${(w / h).toFixed(2)}:1)`;
+    }
+    window.addEventListener('resize', updateAspectInfo);
+    updateAspectInfo();
   </script>
 </body>
 </html>
