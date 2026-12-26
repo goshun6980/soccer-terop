@@ -8,126 +8,6 @@
   <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Material+Symbols+Outlined&family=Open+Sans:wght@600;700&display=swap" rel="stylesheet">
   <link href="css/style.css" rel="stylesheet">
 </head>
-  <script>
-  var state = (typeof DEFAULT_STATE !== "undefined")
-    ? JSON.parse(JSON.stringify(DEFAULT_STATE))
-    : { match: { additionalTime: 0, isSwapped: false, period: "1H" }, timer: { isRunning: false, elapsedSec: 0, startTimestamp: 0 }, teams: { home: { name: "HOME", score: 0, color: "#2b3038" }, away: { name: "AWAY", score: 0, color: "#c92a2a" } }, display: {}, players: { home: [], away: [] }, weather: {}, broadcast: {} };
-  window.state = state;
-
-  var initialized = false;
-  var selectedIn = { home: "", away: "" };
-  var selectedOut = { home: "", away: "" };
-
-  function getRef() {
-    if (typeof telopRef !== "undefined" && telopRef) return telopRef;
-    alert("Firebase (telopRef) が初期化されていません。js/firebase-config.js と読み込み順を確認してください。");
-    return null;
-  }
-
-  function updateField(path, value) {
-    var ref = getRef();
-    if (!ref) return;
-    ref.child(path).set(value).catch(function (err) {
-      alert("送信エラー: " + err.message);
-    });
-  }
-
-  if (typeof telopRef !== "undefined" && telopRef) {
-    telopRef.on("value", function (snap) {
-      if (!snap.exists()) {
-        if (!initialized && typeof DEFAULT_STATE !== "undefined") {
-          telopRef.set(DEFAULT_STATE).catch(function () {});
-        }
-        return;
-      }
-      var val = snap.val() || {};
-      var base = (typeof DEFAULT_STATE !== "undefined") ? DEFAULT_STATE : state;
-      state = Object.assign({}, base, val, {
-        match: Object.assign({}, base.match || {}, val.match || {}),
-        timer: Object.assign({}, base.timer || {}, val.timer || {}),
-        weather: Object.assign({}, base.weather || {}, val.weather || {}),
-        broadcast: Object.assign({}, base.broadcast || {}, val.broadcast || {}),
-        display: Object.assign({}, base.display || {}, val.display || {})
-      });
-      window.state = state;
-      renderCtrl(!initialized);
-      initialized = true;
-    });
-  }
-
-  setInterval(function () {
-    var el = document.getElementById("ctrl-timer");
-    if (el && typeof calcTimerText === "function") {
-      el.textContent = calcTimerText(state.timer);
-    }
-  }, 250);
-
-  function timerStart() {
-    var ref = getRef();
-    if (!ref || (state.timer && state.timer.isRunning)) return;
-    ref.child("timer").update({ isRunning: true, startTimestamp: Date.now() });
-  }
-  function timerStop() {
-    var ref = getRef();
-    if (!ref || !(state.timer && state.timer.isRunning)) return;
-    var add = Math.floor((Date.now() - state.timer.startTimestamp) / 1000);
-    ref.child("timer").update({ isRunning: false, elapsedSec: (state.timer.elapsedSec || 0) + add, startTimestamp: 0 });
-  }
-  function timerReset() {
-    var ref = getRef();
-    if (!ref || !confirm("タイマーを 00:00 にリセットしますか？")) return;
-    ref.child("timer").set({ isRunning: false, elapsedSec: 0, startTimestamp: 0 });
-  }
-  function changeAT(delta) {
-    var cur = Number((state.match && state.match.additionalTime) || 0);
-    updateField("match/additionalTime", Math.max(0, cur + delta));
-  }
-  function toggleSwap() {
-    updateField("match/isSwapped", !(state.match && state.match.isSwapped));
-  }
-  function changeScore(side, delta) {
-    var swapped = !!(state.match && state.match.isSwapped);
-    var key = (side === "left") ? (swapped ? "away" : "home") : (swapped ? "home" : "away");
-    var cur = Number((state.teams && state.teams[key] && state.teams[key].score) || 0);
-    updateField("teams/" + key + "/score", Math.max(0, cur + delta));
-  }
-  function toggleDisplay(key) {
-    updateField("display/" + key, !(state.display && state.display[key]));
-  }
-  function toggleLineup(teamKey) {
-    var ref = getRef();
-    if (!ref) return;
-    var cur = !!(state.display && state.display[teamKey === "home" ? "lineupHome" : "lineupAway"]);
-    ref.child("display").update({
-      lineupHome: teamKey === "home" ? !cur : false,
-      lineupAway: teamKey === "away" ? !cur : false
-    });
-  }
-  function hideOverlayTelops() {
-    var ref = getRef();
-    if (!ref) return;
-    ref.child("display").update({
-      scoreLarge: false, kickoffTitle: false, broadcastInfo: false,
-      lineupHome: false, lineupAway: false,
-      "playerCard/visible": false, "sub/visible": false
-    });
-  }
-  function showPlayerCard(team, playerId) {
-    var ref = getRef();
-    if (!ref) return;
-    ref.child("display/playerCard").set({ visible: true, team: team, playerId: playerId });
-  }
-  function showSub(team) {
-    var ref = getRef();
-    if (!ref) return;
-    if (!selectedIn[team] || !selectedOut[team]) {
-      alert("IN と OUT の選手をそれぞれ選択してください");
-      return;
-    }
-    ref.child("display/sub").set({ visible: true, team: team, inId: selectedIn[team], outId: selectedOut[team] });
-  }
-</script>
-
 <body class="ctrl-body">
 
   <header class="ctrl-header py-2 px-3 d-flex justify-content-between align-items-center sticky-top">
@@ -136,7 +16,7 @@
       <span class="fw-bold fs-5">SoccerTelop Controller</span>
     </div>
     <div class="d-flex gap-2">
-      <button class="btn btn-sm btn-mono-light" onclick="hideOverlayTelops()">
+      <button type="button" class="btn btn-sm btn-mono-light" onclick="hideOverlayTelops()">
         <span class="material-symbols-outlined">layers_clear</span> 字幕を隠す
       </button>
     </div>
@@ -145,84 +25,86 @@
   <main class="container-fluid py-3">
     <ul class="nav nav-pills mb-3 gap-2" role="tablist">
       <li class="nav-item">
-        <button class="nav-link active fw-bold" data-bs-toggle="pill" data-bs-target="#tab-live">ライブ操作</button>
+        <button type="button" class="nav-link active fw-bold" data-bs-toggle="pill" data-bs-target="#tab-live">ライブ操作</button>
       </li>
       <li class="nav-item">
-        <button class="nav-link fw-bold" data-bs-toggle="pill" data-bs-target="#tab-players">選手・CSV管理</button>
+        <button type="button" class="nav-link fw-bold" data-bs-toggle="pill" data-bs-target="#tab-players">選手・CSV管理</button>
       </li>
       <li class="nav-item">
-        <button class="nav-link fw-bold" data-bs-toggle="pill" data-bs-target="#tab-settings">試合・実況・天候設定</button>
+        <button type="button" class="nav-link fw-bold" data-bs-toggle="pill" data-bs-target="#tab-settings">試合・実況・天候設定</button>
       </li>
     </ul>
 
     <div class="tab-content">
-      <!-- ライブ操作 -->
+
+      <!-- ライブ操作：上から タイマー -> 得点 -> テロップ -->
       <div class="tab-pane fade show active" id="tab-live">
+        <!-- 1. タイマーグループ -->
         <div class="card shadow-sm mb-3">
-          <div class="card-body d-flex flex-wrap align-items-center justify-content-between gap-3">
-            <div class="d-flex align-items-center gap-2 flex-wrap">
+          <div class="card-header fw-bold bg-light text-dark">タイマー</div>
+          <div class="card-body">
+            <div class="timer-controls-grid">
               <div class="timer-display" id="ctrl-timer">00:00</div>
-              <select class="form-select form-select-lg w-auto fw-bold" id="ctrl-period" onchange="updateField('match/period', this.value)">
+              <select class="form-select form-select-lg fw-bold" id="ctrl-period" onchange="updateField('match/period', this.value)">
                 <option value="1H">前半</option>
                 <option value="2H">後半</option>
                 <option value="ET1">延長前半</option>
                 <option value="ET2">延長後半</option>
                 <option value="PK">PK戦</option>
               </select>
-              <button class="btn btn-success btn-lg fw-bold" onclick="timerStart()">開始</button>
-              <button class="btn btn-secondary btn-lg fw-bold" onclick="timerStop()">停止</button>
-              <button class="btn btn-outline-danger btn-lg" onclick="timerReset()">リセット</button>
-            </div>
-            <div class="d-flex align-items-center gap-2 flex-wrap">
-              <span class="fw-bold">AT:</span>
-              <button class="btn btn-danger fw-bold" onclick="changeAT(1)">+1</button>
-              <span class="fs-4 fw-bold px-2 num-tabular" id="ctrl-at">0</span>
-              <button class="btn btn-outline-secondary fw-bold" onclick="changeAT(-1)">-1</button>
-              <button class="btn btn-outline-dark fw-bold telop-toggle" id="tog-at" onclick="toggleDisplay('additionalTime')">AT表示</button>
+              <button type="button" class="btn btn-success btn-lg fw-bold" onclick="timerStart()">開始</button>
+              <button type="button" class="btn btn-secondary btn-lg fw-bold" onclick="timerStop()">停止</button>
+              <button type="button" class="btn btn-outline-danger btn-lg fw-bold" onclick="timerReset()">リセット</button>
+              <button type="button" class="btn btn-danger btn-lg fw-bold" onclick="changeAT(1)">AT +1</button>
+              <button type="button" class="btn btn-outline-dark btn-lg fw-bold" onclick="changeAT(-1)">AT -1</button>
+              <button type="button" class="btn btn-outline-dark btn-lg fw-bold telop-toggle" id="tog-at" onclick="toggleDisplay('additionalTime')">AT表示</button>
             </div>
           </div>
         </div>
 
+        <!-- 2. 得点グループ -->
         <div class="row g-3 mb-3">
-          <div class="col-md-5">
-            <div class="card shadow-sm h-100 border-2 border-dark">
+          <div class="col-md-6">
+            <div class="card shadow-sm h-100 border-dark">
               <div class="card-header fw-bold text-white d-flex justify-content-between" id="left-team-header">
                 <span id="left-team-name">HOME</span>
                 <span class="fs-4 num-tabular" id="left-team-score">0</span>
               </div>
               <div class="card-body d-flex gap-2">
-                <button class="btn btn-mono-dark flex-grow-1 score-btn-big" onclick="changeScore('left', 1)">得点 ＋</button>
-                <button class="btn btn-outline-danger score-btn-big px-4" onclick="changeScore('left', -1)">−</button>
+                <button type="button" class="btn btn-dark flex-grow-1 score-btn-big" onclick="changeScore('left', 1)">得点 ＋</button>
+                <button type="button" class="btn btn-outline-danger score-btn-big px-4" onclick="changeScore('left', -1)">−</button>
               </div>
             </div>
           </div>
-
-          <div class="col-md-2 d-flex flex-column gap-2 justify-content-center">
-            <button class="btn btn-mono-light py-2" onclick="toggleSwap()">サイドチェンジ</button>
-            <button class="btn btn-outline-dark fw-bold telop-toggle" id="tog-scoreMini" onclick="toggleDisplay('scoreMini')">左上スコア</button>
-            <button class="btn btn-outline-dark fw-bold telop-toggle" id="tog-scoreLarge" onclick="toggleDisplay('scoreLarge')">下部スコア大</button>
-          </div>
-
-          <div class="col-md-5">
-            <div class="card shadow-sm h-100 border-2 border-dark">
+          <div class="col-md-6">
+            <div class="card shadow-sm h-100 border-dark">
               <div class="card-header fw-bold text-white d-flex justify-content-between" id="right-team-header">
                 <span id="right-team-name">AWAY</span>
                 <span class="fs-4 num-tabular" id="right-team-score">0</span>
               </div>
               <div class="card-body d-flex gap-2">
-                <button class="btn btn-danger flex-grow-1 score-btn-big" onclick="changeScore('right', 1)">得点 ＋</button>
-                <button class="btn btn-outline-secondary score-btn-big px-4" onclick="changeScore('right', -1)">−</button>
+                <button type="button" class="btn btn-danger flex-grow-1 score-btn-big" onclick="changeScore('right', 1)">得点 ＋</button>
+                <button type="button" class="btn btn-outline-dark score-btn-big px-4" onclick="changeScore('right', -1)">−</button>
               </div>
             </div>
           </div>
         </div>
 
+        <!-- 3. テロップ表示・非表示グループ -->
         <div class="card shadow-sm mb-3">
-          <div class="card-body d-flex flex-wrap gap-2">
-            <button class="btn btn-outline-dark fw-bold telop-toggle" id="tog-kickoffTitle" onclick="toggleDisplay('kickoffTitle')">キックオフタイトル</button>
-            <button class="btn btn-outline-dark fw-bold telop-toggle" id="tog-broadcastInfo" onclick="toggleDisplay('broadcastInfo')">解説・実況・天候</button>
-            <button class="btn btn-outline-dark fw-bold telop-toggle" id="tog-lineupHome" onclick="toggleLineup('home')">HOME スタメン一覧</button>
-            <button class="btn btn-outline-dark fw-bold telop-toggle" id="tog-lineupAway" onclick="toggleLineup('away')">AWAY スタメン一覧</button>
+          <div class="card-header fw-bold bg-light text-dark">テロップ表示・非表示</div>
+          <div class="card-body">
+            <div class="telop-grid">
+              <button type="button" class="telop-btn-square" id="tog-swap" onclick="toggleSwap()">サイド<br>チェンジ</button>
+              <button type="button" class="telop-btn-square" id="tog-scoreMini" onclick="toggleDisplay('scoreMini')">左上<br>スコア</button>
+              <button type="button" class="telop-btn-square" id="tog-scoreLarge" onclick="toggleDisplay('scoreLarge')">下部<br>スコア</button>
+              <button type="button" class="telop-btn-square" id="tog-kickoffTitle" onclick="toggleDisplay('kickoffTitle')">キックオフ<br>タイトル</button>
+              <button type="button" class="telop-btn-square" id="tog-broadcastInfo" onclick="toggleDisplay('broadcastInfo')">解説・実況<br>・天候</button>
+              <button type="button" class="telop-btn-square" id="tog-lineupHome" onclick="toggleLineup('home')">HOME<br>スタメン</button>
+              <button type="button" class="telop-btn-square" id="tog-lineupAway" onclick="toggleLineup('away')">AWAY<br>スタメン</button>
+              <button type="button" class="telop-btn-square" id="tog-subHome" onclick="toggleSubTelop('home')">HOME<br>選手交代</button>
+              <button type="button" class="telop-btn-square" id="tog-subAway" onclick="toggleSubTelop('away')">AWAY<br>選手交代</button>
+            </div>
           </div>
         </div>
 
@@ -232,41 +114,19 @@
         </div>
       </div>
 
-      <!-- 選手・CSV管理（一括入力フォーム） -->
+      <!-- 選手・CSV管理 -->
       <div class="tab-pane fade" id="tab-players">
         <div class="card shadow-sm mb-3">
           <div class="card-body">
-            <form class="row g-2 mb-3" onsubmit="submitPlayerForm(event)">
-              <div class="col-md-2">
-                <select class="form-select" id="pf-team">
-                  <option value="home">HOME</option>
-                  <option value="away">AWAY</option>
-                </select>
-              </div>
-              <div class="col-md-1"><input class="form-control" id="pf-no" placeholder="背番号" required></div>
-              <div class="col-md-1"><input class="form-control" id="pf-pos" placeholder="POS" value="MF"></div>
-              <div class="col-md-3"><input class="form-control" id="pf-name" placeholder="選手名" required></div>
-              <div class="col-md-1"><input type="number" class="form-control" id="pf-age" placeholder="年齢"></div>
-              <div class="col-md-2"><input class="form-control" id="pf-origin" placeholder="出身校・前所属"></div>
-              <div class="col-md-2"><button type="submit" class="btn btn-mono-dark w-100">一括追加</button></div>
-              <div class="col-md-2"><input class="form-control" id="pf-grade" placeholder="学年"></div>
-              <div class="col-md-2"><input type="number" class="form-control" id="pf-height" placeholder="身長(cm)"></div>
-              <div class="col-md-2"><input type="number" class="form-control" id="pf-weight" placeholder="体重(kg)"></div>
-              <div class="col-md-4"><input class="form-control" id="pf-comment" placeholder="コメント"></div>
-              <div class="col-md-2">
-                <select class="form-select" id="pf-starter">
-                  <option value="1">スタメン</option>
-                  <option value="0">ベンチ</option>
-                </select>
-              </div>
-            </form>
-
-            <div class="d-flex flex-wrap gap-3 align-items-center border-top pt-3">
+            <div class="d-flex flex-wrap gap-3 align-items-center">
+              <button type="button" class="btn btn-dark fw-bold" data-bs-toggle="modal" data-bs-target="#playerModal">
+                + 選手を入力
+              </button>
               <div>
                 <label class="form-label fw-bold mb-1">CSV一括読み込み (UTF-8)</label>
                 <input type="file" class="form-control" accept=".csv" onchange="importCSV(event)">
               </div>
-              <button class="btn btn-mono-light mt-3" onclick="exportCSV()">CSVダウンロード</button>
+              <button type="button" class="btn btn-mono-light mt-3" onclick="exportCSV()">CSVダウンロード</button>
             </div>
           </div>
         </div>
@@ -285,11 +145,11 @@
                 <div class="row g-2">
                   <div class="col">
                     <label class="form-label small fw-bold">前後半(分)</label>
-                    <input type="number" class="form-control sync-input" id="set-half-min" onchange="updateField('match/halfMinutes', Number(this.value))">
+                    <input type="number" class="form-control sync-input" id="set-half-min" value="45" onchange="updateField('match/halfMinutes', Number(this.value))">
                   </div>
                   <div class="col">
                     <label class="form-label small fw-bold">延長(分)</label>
-                    <input type="number" class="form-control sync-input" id="set-et-min" onchange="updateField('match/etMinutes', Number(this.value))">
+                    <input type="number" class="form-control sync-input" id="set-et-min" value="20" onchange="updateField('match/etMinutes', Number(this.value))">
                   </div>
                 </div>
                 <hr>
@@ -324,7 +184,7 @@
                   <div class="col"><input type="number" step="0.0001" class="form-control" id="set-lat" value="35.1544" placeholder="緯度"></div>
                   <div class="col"><input type="number" step="0.0001" class="form-control" id="set-lon" value="136.9665" placeholder="経度"></div>
                 </div>
-                <button class="btn btn-mono-dark" onclick="autoFetchWeather()">Open-Meteo APIで自動取得</button>
+                <button type="button" class="btn btn-mono-dark" onclick="autoFetchWeather()">Open-Meteo APIで自動取得</button>
                 <hr>
                 <input class="form-control sync-input" id="set-w-cond" placeholder="天気 (例: 晴れ)" onchange="updateManualWeather()">
                 <div class="row g-2">
@@ -339,6 +199,41 @@
     </div>
   </main>
 
+  <!-- 選手追加ポップアップ（Bootstrap Modal） -->
+  <div class="modal fade" id="playerModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+      <form class="modal-content" onsubmit="submitPlayerForm(event)">
+        <div class="modal-header bg-dark text-white">
+          <h5 class="modal-title">選手情報入力</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body row g-2">
+          <div class="col-md-3">
+            <label class="form-label small fw-bold">チーム</label>
+            <select class="form-select" id="pf-team"><option value="home">HOME</option><option value="away">AWAY</option></select>
+          </div>
+          <div class="col-md-2"><label class="form-label small fw-bold">背番号</label><input class="form-control" id="pf-no" required></div>
+          <div class="col-md-2"><label class="form-label small fw-bold">POS</label><input class="form-control" id="pf-pos" value="MF"></div>
+          <div class="col-md-5"><label class="form-label small fw-bold">選手名</label><input class="form-control" id="pf-name" required></div>
+          <div class="col-md-2"><label class="form-label small fw-bold">年齢</label><input type="number" class="form-control" id="pf-age"></div>
+          <div class="col-md-2"><label class="form-label small fw-bold">学年</label><input class="form-control" id="pf-grade"></div>
+          <div class="col-md-2"><label class="form-label small fw-bold">身長(cm)</label><input type="number" class="form-control" id="pf-height"></div>
+          <div class="col-md-2"><label class="form-label small fw-bold">体重(kg)</label><input type="number" class="form-control" id="pf-weight"></div>
+          <div class="col-md-4"><label class="form-label small fw-bold">出身校・前所属</label><input class="form-control" id="pf-origin"></div>
+          <div class="col-md-8"><label class="form-label small fw-bold">コメント</label><input class="form-control" id="pf-comment"></div>
+          <div class="col-md-4">
+            <label class="form-label small fw-bold">区分</label>
+            <select class="form-select" id="pf-starter"><option value="1">スタメン</option><option value="0">ベンチ</option></select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">キャンセル</button>
+          <button type="submit" class="btn btn-dark">追加する</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
@@ -346,104 +241,172 @@
   <script src="js/sync.js"></script>
   <script src="js/weather.js"></script>
   <script>
-    let state = DEFAULT_STATE;
-    let initialized = false;
-    let selectedIn = { home: "", away: "" };
-    let selectedOut = { home: "", away: "" };
+    var state = (typeof DEFAULT_STATE !== "undefined")
+      ? JSON.parse(JSON.stringify(DEFAULT_STATE))
+      : {
+          match: { title: "", venue: "", period: "1H", halfMinutes: 45, etMinutes: 20, additionalTime: 0, isSwapped: false },
+          timer: { isRunning: false, elapsedSec: 0, startTimestamp: 0 },
+          teams: {
+            home: { name: "HOME", shortName: "HOM", color: "#2b3038", score: 0, registeredCount: 0, benchCount: 0 },
+            away: { name: "AWAY", shortName: "AWY", color: "#c92a2a", score: 0, registeredCount: 0, benchCount: 0 }
+          },
+          display: { scoreMini: true, additionalTime: false, scoreLarge: false, kickoffTitle: false, broadcastInfo: false, lineupHome: false, lineupAway: false, playerCard: { visible: false }, sub: { visible: false } },
+          players: { home: [], away: [] },
+          weather: { condition: "晴れ", temp: 20.0, wind: 1.5 },
+          broadcast: { commentator: "", playByPlay: "" }
+        };
+    window.state = state;
 
-    function updateField(path, value) {
-      telopRef.child(path).set(value).catch(err => alert("送信エラー: " + err.message));
+    var initialized = false;
+    var selectedIn = { home: "", away: "" };
+    var selectedOut = { home: "", away: "" };
+
+    function getRef() {
+      if (typeof telopRef !== "undefined" && telopRef) return telopRef;
+      alert("Firebase (telopRef) が初期化されていません。js/firebase-config.js を確認してください。");
+      return null;
     }
 
-    telopRef.on("value", (snap) => {
-      if (!snap.exists()) {
-        if (!initialized) {
-          telopRef.set(DEFAULT_STATE).catch(() => {});
-        }
-        return;
-      }
-      state = Object.assign({}, DEFAULT_STATE, snap.val(), {
-        match: Object.assign({}, DEFAULT_STATE.match, snap.val().match || {}),
-        timer: Object.assign({}, DEFAULT_STATE.timer, snap.val().timer || {}),
-        weather: Object.assign({}, DEFAULT_STATE.weather, snap.val().weather || {}),
-        broadcast: Object.assign({}, DEFAULT_STATE.broadcast, snap.val().broadcast || {}),
-        display: Object.assign({}, DEFAULT_STATE.display, snap.val().display || {})
+    function updateField(path, value) {
+      var ref = getRef();
+      if (!ref) return Promise.resolve();
+      return ref.child(path).set(value).catch(function (err) {
+        console.error(path, err);
+        alert("送信エラー (" + path + "): " + err.message);
       });
-      renderCtrl(!initialized);
-      initialized = true;
-    });
+    }
 
-    setInterval(() => {
-      document.getElementById("ctrl-timer").textContent = calcTimerText(state.timer);
+    if (typeof telopRef !== "undefined" && telopRef) {
+      telopRef.on("value", function (snap) {
+        if (!snap.exists()) {
+          if (!initialized && typeof DEFAULT_STATE !== "undefined") {
+            telopRef.set(DEFAULT_STATE).catch(function () {});
+          }
+          renderCtrl(!initialized);
+          initialized = true;
+          return;
+        }
+        var val = snap.val() || {};
+        var base = (typeof DEFAULT_STATE !== "undefined") ? DEFAULT_STATE : state;
+        state = Object.assign({}, base, val, {
+          match: Object.assign({}, base.match || {}, val.match || {}),
+          timer: Object.assign({}, base.timer || {}, val.timer || {}),
+          weather: Object.assign({}, base.weather || {}, val.weather || {}),
+          broadcast: Object.assign({}, base.broadcast || {}, val.broadcast || {}),
+          teams: {
+            home: Object.assign({}, (base.teams && base.teams.home) || {}, (val.teams && val.teams.home) || {}),
+            away: Object.assign({}, (base.teams && base.teams.away) || {}, (val.teams && val.teams.away) || {})
+          },
+          display: Object.assign({}, base.display || {}, val.display || {})
+        });
+        window.state = state;
+        renderCtrl(!initialized);
+        initialized = true;
+      });
+    } else {
+      renderCtrl(true);
+    }
+
+    setInterval(function () {
+      var el = document.getElementById("ctrl-timer");
+      if (el && typeof calcTimerText === "function") {
+        el.textContent = calcTimerText(state.timer);
+      }
     }, 250);
 
     function timerStart() {
-      if (state.timer.isRunning) return;
-      telopRef.child("timer").update({ isRunning: true, startTimestamp: Date.now() });
+      var ref = getRef();
+      if (!ref || (state.timer && state.timer.isRunning)) return;
+      ref.child("timer").update({ isRunning: true, startTimestamp: Date.now() });
     }
     function timerStop() {
-      if (!state.timer.isRunning) return;
-      const add = Math.floor((Date.now() - state.timer.startTimestamp) / 1000);
-      telopRef.child("timer").update({ isRunning: false, elapsedSec: (state.timer.elapsedSec || 0) + add, startTimestamp: 0 });
+      var ref = getRef();
+      if (!ref || !(state.timer && state.timer.isRunning)) return;
+      var add = Math.floor((Date.now() - state.timer.startTimestamp) / 1000);
+      ref.child("timer").update({ isRunning: false, elapsedSec: (state.timer.elapsedSec || 0) + add, startTimestamp: 0 });
     }
     function timerReset() {
-      if (!confirm("タイマーを 00:00 にリセットしますか？")) return;
-      telopRef.child("timer").set({ isRunning: false, elapsedSec: 0, startTimestamp: 0 });
+      var ref = getRef();
+      if (!ref || !confirm("タイマーを 00:00 にリセットしますか？")) return;
+      ref.child("timer").set({ isRunning: false, elapsedSec: 0, startTimestamp: 0 });
     }
     function changeAT(delta) {
-      const next = Math.max(0, (state.match.additionalTime || 0) + delta);
-      updateField("match/additionalTime", next);
+      var cur = Number((state.match && state.match.additionalTime) || 0);
+      updateField("match/additionalTime", Math.max(0, cur + delta));
     }
     function toggleSwap() {
-      updateField("match/isSwapped", !state.match.isSwapped);
+      updateField("match/isSwapped", !(state.match && state.match.isSwapped));
     }
     function changeScore(side, delta) {
-      const key = (side === "left") ? (state.match.isSwapped ? "away" : "home") : (state.match.isSwapped ? "home" : "away");
-      const next = Math.max(0, (state.teams[key].score || 0) + delta);
-      updateField(`teams/${key}/score`, next);
+      var swapped = !!(state.match && state.match.isSwapped);
+      var key = (side === "left") ? (swapped ? "away" : "home") : (swapped ? "home" : "away");
+      var cur = Number((state.teams && state.teams[key] && state.teams[key].score) || 0);
+      updateField("teams/" + key + "/score", Math.max(0, cur + delta));
     }
     function toggleDisplay(key) {
-      updateField(`display/${key}`, !state.display[key]);
+      updateField("display/" + key, !(state.display && state.display[key]));
     }
     function toggleLineup(teamKey) {
-      const cur = state.display[teamKey === "home" ? "lineupHome" : "lineupAway"];
-      telopRef.child("display").update({
+      var ref = getRef();
+      if (!ref) return;
+      var cur = !!(state.display && state.display[teamKey === "home" ? "lineupHome" : "lineupAway"]);
+      ref.child("display").update({
         lineupHome: teamKey === "home" ? !cur : false,
         lineupAway: teamKey === "away" ? !cur : false
       });
     }
+    function toggleSubTelop(team) {
+      var ref = getRef();
+      if (!ref) return;
+      var cur = !!(state.display && state.display.sub && state.display.sub.visible && state.display.sub.team === team);
+      if (cur) {
+        ref.child("display/sub").update({ visible: false });
+        return;
+      }
+      if (!selectedIn[team] || !selectedOut[team]) {
+        alert("IN と OUT の選手をそれぞれ選択してください");
+        return;
+      }
+      ref.child("display/sub").set({ visible: true, team: team, inId: selectedIn[team], outId: selectedOut[team] });
+    }
     function hideOverlayTelops() {
-      telopRef.child("display").update({
+      var ref = getRef();
+      if (!ref) return;
+      ref.child("display").update({
         scoreLarge: false, kickoffTitle: false, broadcastInfo: false,
         lineupHome: false, lineupAway: false,
         "playerCard/visible": false, "sub/visible": false
       });
     }
     function showPlayerCard(team, playerId) {
-      telopRef.child("display/playerCard").set({ visible: true, team, playerId });
+      var ref = getRef();
+      if (!ref) return;
+      ref.child("display/playerCard").set({ visible: true, team: team, playerId: playerId });
     }
     function showSub(team) {
+      var ref = getRef();
+      if (!ref) return;
       if (!selectedIn[team] || !selectedOut[team]) {
         alert("IN と OUT の選手をそれぞれ選択してください");
         return;
       }
-      telopRef.child("display/sub").set({ visible: true, team, inId: selectedIn[team], outId: selectedOut[team] });
+      ref.child("display/sub").set({ visible: true, team: team, inId: selectedIn[team], outId: selectedOut[team] });
     }
 
     async function autoFetchWeather() {
-      const lat = Number(document.getElementById("set-lat").value);
-      const lon = Number(document.getElementById("set-lon").value);
+      var lat = Number(document.getElementById("set-lat").value);
+      var lon = Number(document.getElementById("set-lon").value);
       try {
-        const w = await fetchOpenMeteoWeather(lat, lon);
-        telopRef.child("weather").set(w);
+        var w = await fetchOpenMeteoWeather(lat, lon);
+        await updateField("weather", w);
         renderCtrl(true);
-        alert(`天候を更新しました: ${w.condition} / ${w.temp}℃ / 風${w.wind}m/s`);
+        alert("天候を更新しました: " + w.condition + " / " + w.temp + "℃ / 風" + w.wind + "m/s");
       } catch (e) {
         alert(e.message);
       }
     }
     function updateManualWeather() {
-      telopRef.child("weather").set({
+      updateField("weather", {
         condition: document.getElementById("set-w-cond").value,
         temp: Number(document.getElementById("set-w-temp").value),
         wind: Number(document.getElementById("set-w-wind").value),
@@ -453,10 +416,10 @@
 
     function submitPlayerForm(event) {
       event.preventDefault();
-      const team = document.getElementById("pf-team").value;
-      const list = getPlayersArray(state.players, team);
+      var team = document.getElementById("pf-team").value;
+      var list = (typeof getPlayersArray === "function") ? getPlayersArray(state.players, team) : [];
       list.push({
-        id: `${team}_${Date.now()}`,
+        id: team + "_" + Date.now(),
         no: document.getElementById("pf-no").value.trim(),
         pos: document.getElementById("pf-pos").value.trim() || "MF",
         name: document.getElementById("pf-name").value.trim(),
@@ -469,31 +432,34 @@
         goals: 0, yc: 0, rc: 0,
         isStarter: Number(document.getElementById("pf-starter").value)
       });
-      updateField(`players/${team}`, list);
+      updateField("players/" + team, list);
       event.target.reset();
+      var modalEl = document.getElementById("playerModal");
+      var instance = bootstrap.Modal.getInstance(modalEl);
+      if (instance) instance.hide();
     }
 
     function deletePlayer(team, id) {
       if (!confirm("この選手を削除しますか？")) return;
-      const list = getPlayersArray(state.players, team).filter(p => p.id !== id);
-      updateField(`players/${team}`, list);
+      var list = (typeof getPlayersArray === "function") ? getPlayersArray(state.players, team) : [];
+      updateField("players/" + team, list.filter(function (p) { return p.id !== id; }));
     }
 
     function importCSV(event) {
-      const file = event.target.files[0];
+      var file = event.target.files[0];
       if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const lines = e.target.result.split(/\r?\n/).filter(l => l.trim());
-        const header = lines[0].split(",").map(s => s.trim());
-        const next = { home: [], away: [] };
-        for (let i = 1; i < lines.length; i++) {
-          const cols = lines[i].split(",").map(s => s.trim());
-          const obj = {};
-          header.forEach((h, idx) => obj[h] = cols[idx] ?? "");
-          const tKey = obj.team === "away" ? "away" : "home";
+      var reader = new FileReader();
+      reader.onload = function (e) {
+        var lines = e.target.result.split(/\r?\n/).filter(function (l) { return l.trim(); });
+        var header = lines[0].split(",").map(function (s) { return s.trim(); });
+        var next = { home: [], away: [] };
+        for (var i = 1; i < lines.length; i++) {
+          var cols = lines[i].split(",").map(function (s) { return s.trim(); });
+          var obj = {};
+          header.forEach(function (h, idx) { obj[h] = cols[idx] ?? ""; });
+          var tKey = obj.team === "away" ? "away" : "home";
           next[tKey].push({
-            id: `${tKey}_${i}_${Date.now()}`,
+            id: tKey + "_" + i + "_" + Date.now(),
             no: obj.no, pos: obj.pos, name: obj.name, age: obj.age,
             grade: obj.grade, height: obj.height, weight: obj.weight,
             origin: obj.origin, comment: obj.comment,
@@ -501,38 +467,40 @@
             isStarter: Number(obj.isStarter ?? 1)
           });
         }
-        telopRef.child("players").set(next);
+        updateField("players", next);
         alert("CSVを読み込みました");
       };
       reader.readAsText(file, "UTF-8");
     }
 
     function exportCSV() {
-      const rows = ["team,no,pos,name,age,grade,height,weight,origin,comment,goals,yc,rc,isStarter"];
-      ["home", "away"].forEach(team => {
-        getPlayersArray(state.players, team).forEach(p => {
+      var rows = ["team,no,pos,name,age,grade,height,weight,origin,comment,goals,yc,rc,isStarter"];
+      ["home", "away"].forEach(function (team) {
+        var list = (typeof getPlayersArray === "function") ? getPlayersArray(state.players, team) : [];
+        list.forEach(function (p) {
           rows.push([team, p.no, p.pos, p.name, p.age, p.grade, p.height, p.weight, p.origin, p.comment, p.goals, p.yc, p.rc, p.isStarter].join(","));
         });
       });
-      const blob = new Blob([rows.join("\n")], { type: "text/csv;charset=utf-8;" });
-      const a = document.createElement("a");
+      var blob = new Blob([rows.join("\n")], { type: "text/csv;charset=utf-8;" });
+      var a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
       a.download = "soccer_players.csv";
       a.click();
     }
 
     function setValueIfIdle(id, value) {
-      const el = document.getElementById(id);
+      var el = document.getElementById(id);
       if (el && document.activeElement !== el) el.value = value;
     }
 
-    function renderCtrl(syncForms = false) {
-      const m = state.match;
-      const d = state.display;
-      const leftKey = m.isSwapped ? "away" : "home";
-      const rightKey = m.isSwapped ? "home" : "away";
+    function renderCtrl(syncForms) {
+      if (syncForms === void 0) syncForms = false;
+      var m = state.match || {};
+      var d = state.display || {};
+      var leftKey = m.isSwapped ? "away" : "home";
+      var rightKey = m.isSwapped ? "home" : "away";
 
-      document.getElementById("ctrl-period").value = m.period;
+      document.getElementById("ctrl-period").value = m.period || "1H";
       document.getElementById("ctrl-at").textContent = m.additionalTime || 0;
 
       document.getElementById("left-team-name").textContent = state.teams[leftKey].name;
@@ -542,82 +510,85 @@
       document.getElementById("right-team-score").textContent = state.teams[rightKey].score ?? 0;
       document.getElementById("right-team-header").style.backgroundColor = state.teams[rightKey].color;
 
-      ["scoreMini", "scoreLarge", "kickoffTitle", "broadcastInfo", "lineupHome", "lineupAway"].forEach(k => {
-        document.getElementById(`tog-${k}`).classList.toggle("active", !!d[k]);
+      document.getElementById("tog-swap").classList.toggle("is-active", !!m.isSwapped);
+      ["scoreMini", "scoreLarge", "kickoffTitle", "broadcastInfo", "lineupHome", "lineupAway"].forEach(function (k) {
+        var el = document.getElementById("tog-" + k);
+        if (el) el.classList.toggle("is-active", !!d[k]);
       });
       document.getElementById("tog-at").classList.toggle("active", !!d.additionalTime);
+      document.getElementById("tog-subHome").classList.toggle("is-active", !!(d.sub && d.sub.visible && d.sub.team === "home"));
+      document.getElementById("tog-subAway").classList.toggle("is-active", !!(d.sub && d.sub.visible && d.sub.team === "away"));
 
       if (syncForms) {
         setValueIfIdle("set-title", m.title || "");
         setValueIfIdle("set-venue", m.venue || "");
-        setValueIfIdle("set-half-min", m.halfMinutes || 45);
-        setValueIfIdle("set-et-min", m.etMinutes || 15);
-        setValueIfIdle("set-commentator", state.broadcast.commentator || "");
-        setValueIfIdle("set-play-by-play", state.broadcast.playByPlay || "");
-        ["home", "away"].forEach(t => {
-          setValueIfIdle(`set-${t}-name`, state.teams[t].name || "");
-          setValueIfIdle(`set-${t}-short`, state.teams[t].shortName || "");
-          setValueIfIdle(`set-${t}-color`, state.teams[t].color || "#2b3038");
-          setValueIfIdle(`set-${t}-reg`, state.teams[t].registeredCount || 0);
-          setValueIfIdle(`set-${t}-bench`, state.teams[t].benchCount || 0);
+        setValueIfIdle("set-half-min", m.halfMinutes ?? 45);
+        setValueIfIdle("set-et-min", m.etMinutes ?? 20);
+        setValueIfIdle("set-commentator", (state.broadcast && state.broadcast.commentator) || "");
+        setValueIfIdle("set-play-by-play", (state.broadcast && state.broadcast.playByPlay) || "");
+        ["home", "away"].forEach(function (t) {
+          setValueIfIdle("set-" + t + "-name", state.teams[t].name || "");
+          setValueIfIdle("set-" + t + "-short", state.teams[t].shortName || "");
+          setValueIfIdle("set-" + t + "-color", state.teams[t].color || "#2b3038");
+          setValueIfIdle("set-" + t + "-reg", state.teams[t].registeredCount || 0);
+          setValueIfIdle("set-" + t + "-bench", state.teams[t].benchCount || 0);
         });
-        setValueIfIdle("set-w-cond", state.weather.condition || "");
-        setValueIfIdle("set-w-temp", state.weather.temp ?? "");
-        setValueIfIdle("set-w-wind", state.weather.wind ?? "");
+        setValueIfIdle("set-w-cond", (state.weather && state.weather.condition) || "");
+        setValueIfIdle("set-w-temp", (state.weather && state.weather.temp) ?? "");
+        setValueIfIdle("set-w-wind", (state.weather && state.weather.wind) ?? "");
       }
 
-      ["home", "away"].forEach(team => {
-        const list = getPlayersArray(state.players, team);
-        const container = document.getElementById(`quick-players-${team}`);
-        container.innerHTML = `
-          <div class="card shadow-sm">
-            <div class="card-header fw-bold d-flex justify-content-between align-items-center">
-              <span>${state.teams[team].name} 選手操作</span>
-              <button class="btn btn-sm btn-mono-dark" onclick="showSub('${team}')">交代テロップ送出</button>
-            </div>
-            <div class="table-responsive" style="max-height:320px;">
-              <table class="table table-sm table-hover mb-0 align-middle">
-                <thead class="table-light"><tr><th>POS</th><th>No</th><th>名前</th><th>操作</th></tr></thead>
-                <tbody>
-                  ${list.map(p => `
-                    <tr>
-                      <td>${p.pos}</td>
-                      <td>${p.no}</td>
-                      <td>${p.name}</td>
-                      <td class="text-nowrap">
-                        <button class="btn btn-sm btn-mono-light" onclick="showPlayerCard('${team}','${p.id}')">情報</button>
-                        <button class="btn btn-sm btn-outline-success ${selectedIn[team] === p.id ? 'active' : ''}" onclick="selectedIn['${team}']='${p.id}';renderCtrl(false);">IN</button>
-                        <button class="btn btn-sm btn-outline-danger ${selectedOut[team] === p.id ? 'active' : ''}" onclick="selectedOut['${team}']='${p.id}';renderCtrl(false);">OUT</button>
-                      </td>
-                    </tr>
-                  `).join("")}
-                </tbody>
-              </table>
-            </div>
-          </div>`;
+      ["home", "away"].forEach(function (team) {
+        var list = (typeof getPlayersArray === "function") ? getPlayersArray(state.players, team) : [];
+        var container = document.getElementById("quick-players-" + team);
+        container.innerHTML =
+          '<div class="card shadow-sm">' +
+            '<div class="card-header fw-bold d-flex justify-content-between align-items-center">' +
+              '<span>' + state.teams[team].name + ' 選手操作</span>' +
+              '<button type="button" class="btn btn-sm btn-mono-dark" onclick="showSub(\'' + team + '\')">交代テロップ送出</button>' +
+            '</div>' +
+            '<div class="table-responsive" style="max-height:320px;">' +
+              '<table class="table table-sm table-hover mb-0 align-middle">' +
+                '<thead class="table-light"><tr><th>POS</th><th>No</th><th>名前</th><th>操作</th></tr></thead>' +
+                '<tbody>' +
+                  list.map(function (p) {
+                    return '<tr>' +
+                      '<td>' + p.pos + '</td>' +
+                      '<td>' + p.no + '</td>' +
+                      '<td>' + p.name + '</td>' +
+                      '<td class="text-nowrap">' +
+                        '<button type="button" class="btn btn-sm btn-mono-light" onclick="showPlayerCard(\'' + team + '\',\'' + p.id + '\')">情報</button> ' +
+                        '<button type="button" class="btn btn-sm btn-outline-success ' + (selectedIn[team] === p.id ? 'active' : '') + '" onclick="selectedIn[\'' + team + '\']=\'' + p.id + '\';renderCtrl(false);">IN</button> ' +
+                        '<button type="button" class="btn btn-sm btn-outline-danger ' + (selectedOut[team] === p.id ? 'active' : '') + '" onclick="selectedOut[\'' + team + '\']=\'' + p.id + '\';renderCtrl(false);">OUT</button>' +
+                      '</td>' +
+                    '</tr>';
+                  }).join("") +
+                '</tbody>' +
+              '</table>' +
+            '</div>' +
+          '</div>';
       });
 
-      const manageEl = document.getElementById("manage-players-container");
-      manageEl.innerHTML = ["home", "away"].map(team => {
-        const list = getPlayersArray(state.players, team);
-        return `
-          <div class="card shadow-sm mb-3">
-            <div class="card-header fw-bold">${state.teams[team].name}（${list.length}名）</div>
-            <div class="table-responsive">
-              <table class="table table-sm mb-0">
-                <thead><tr><th>No</th><th>POS</th><th>名前</th><th>得点</th><th>YC</th><th>RC</th><th>削除</th></tr></thead>
-                <tbody>
-                  ${list.map(p => `
-                    <tr>
-                      <td>${p.no}</td><td>${p.pos}</td><td>${p.name}</td>
-                      <td>${p.goals || 0}</td><td>${p.yc || 0}</td><td>${p.rc || 0}</td>
-                      <td><button class="btn btn-sm btn-outline-danger" onclick="deletePlayer('${team}','${p.id}')">削除</button></td>
-                    </tr>
-                  `).join("")}
-                </tbody>
-              </table>
-            </div>
-          </div>`;
+      var manageEl = document.getElementById("manage-players-container");
+      manageEl.innerHTML = ["home", "away"].map(function (team) {
+        var list = (typeof getPlayersArray === "function") ? getPlayersArray(state.players, team) : [];
+        return '<div class="card shadow-sm mb-3">' +
+          '<div class="card-header fw-bold">' + state.teams[team].name + '（' + list.length + '名）</div>' +
+          '<div class="table-responsive">' +
+            '<table class="table table-sm mb-0">' +
+              '<thead><tr><th>No</th><th>POS</th><th>名前</th><th>得点</th><th>YC</th><th>RC</th><th>削除</th></tr></thead>' +
+              '<tbody>' +
+                list.map(function (p) {
+                  return '<tr>' +
+                    '<td>' + p.no + '</td><td>' + p.pos + '</td><td>' + p.name + '</td>' +
+                    '<td>' + (p.goals || 0) + '</td><td>' + (p.yc || 0) + '</td><td>' + (p.rc || 0) + '</td>' +
+                    '<td><button type="button" class="btn btn-sm btn-outline-danger" onclick="deletePlayer(\'' + team + '\',\'' + p.id + '\')">削除</button></td>' +
+                  '</tr>';
+                }).join("") +
+              '</tbody>' +
+            '</table>' +
+          '</div>' +
+        '</div>';
       }).join("");
     }
   </script>
