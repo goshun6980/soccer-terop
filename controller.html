@@ -8,6 +8,126 @@
   <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Material+Symbols+Outlined&family=Open+Sans:wght@600;700&display=swap" rel="stylesheet">
   <link href="css/style.css" rel="stylesheet">
 </head>
+  <script>
+  var state = (typeof DEFAULT_STATE !== "undefined")
+    ? JSON.parse(JSON.stringify(DEFAULT_STATE))
+    : { match: { additionalTime: 0, isSwapped: false, period: "1H" }, timer: { isRunning: false, elapsedSec: 0, startTimestamp: 0 }, teams: { home: { name: "HOME", score: 0, color: "#2b3038" }, away: { name: "AWAY", score: 0, color: "#c92a2a" } }, display: {}, players: { home: [], away: [] }, weather: {}, broadcast: {} };
+  window.state = state;
+
+  var initialized = false;
+  var selectedIn = { home: "", away: "" };
+  var selectedOut = { home: "", away: "" };
+
+  function getRef() {
+    if (typeof telopRef !== "undefined" && telopRef) return telopRef;
+    alert("Firebase (telopRef) が初期化されていません。js/firebase-config.js と読み込み順を確認してください。");
+    return null;
+  }
+
+  function updateField(path, value) {
+    var ref = getRef();
+    if (!ref) return;
+    ref.child(path).set(value).catch(function (err) {
+      alert("送信エラー: " + err.message);
+    });
+  }
+
+  if (typeof telopRef !== "undefined" && telopRef) {
+    telopRef.on("value", function (snap) {
+      if (!snap.exists()) {
+        if (!initialized && typeof DEFAULT_STATE !== "undefined") {
+          telopRef.set(DEFAULT_STATE).catch(function () {});
+        }
+        return;
+      }
+      var val = snap.val() || {};
+      var base = (typeof DEFAULT_STATE !== "undefined") ? DEFAULT_STATE : state;
+      state = Object.assign({}, base, val, {
+        match: Object.assign({}, base.match || {}, val.match || {}),
+        timer: Object.assign({}, base.timer || {}, val.timer || {}),
+        weather: Object.assign({}, base.weather || {}, val.weather || {}),
+        broadcast: Object.assign({}, base.broadcast || {}, val.broadcast || {}),
+        display: Object.assign({}, base.display || {}, val.display || {})
+      });
+      window.state = state;
+      renderCtrl(!initialized);
+      initialized = true;
+    });
+  }
+
+  setInterval(function () {
+    var el = document.getElementById("ctrl-timer");
+    if (el && typeof calcTimerText === "function") {
+      el.textContent = calcTimerText(state.timer);
+    }
+  }, 250);
+
+  function timerStart() {
+    var ref = getRef();
+    if (!ref || (state.timer && state.timer.isRunning)) return;
+    ref.child("timer").update({ isRunning: true, startTimestamp: Date.now() });
+  }
+  function timerStop() {
+    var ref = getRef();
+    if (!ref || !(state.timer && state.timer.isRunning)) return;
+    var add = Math.floor((Date.now() - state.timer.startTimestamp) / 1000);
+    ref.child("timer").update({ isRunning: false, elapsedSec: (state.timer.elapsedSec || 0) + add, startTimestamp: 0 });
+  }
+  function timerReset() {
+    var ref = getRef();
+    if (!ref || !confirm("タイマーを 00:00 にリセットしますか？")) return;
+    ref.child("timer").set({ isRunning: false, elapsedSec: 0, startTimestamp: 0 });
+  }
+  function changeAT(delta) {
+    var cur = Number((state.match && state.match.additionalTime) || 0);
+    updateField("match/additionalTime", Math.max(0, cur + delta));
+  }
+  function toggleSwap() {
+    updateField("match/isSwapped", !(state.match && state.match.isSwapped));
+  }
+  function changeScore(side, delta) {
+    var swapped = !!(state.match && state.match.isSwapped);
+    var key = (side === "left") ? (swapped ? "away" : "home") : (swapped ? "home" : "away");
+    var cur = Number((state.teams && state.teams[key] && state.teams[key].score) || 0);
+    updateField("teams/" + key + "/score", Math.max(0, cur + delta));
+  }
+  function toggleDisplay(key) {
+    updateField("display/" + key, !(state.display && state.display[key]));
+  }
+  function toggleLineup(teamKey) {
+    var ref = getRef();
+    if (!ref) return;
+    var cur = !!(state.display && state.display[teamKey === "home" ? "lineupHome" : "lineupAway"]);
+    ref.child("display").update({
+      lineupHome: teamKey === "home" ? !cur : false,
+      lineupAway: teamKey === "away" ? !cur : false
+    });
+  }
+  function hideOverlayTelops() {
+    var ref = getRef();
+    if (!ref) return;
+    ref.child("display").update({
+      scoreLarge: false, kickoffTitle: false, broadcastInfo: false,
+      lineupHome: false, lineupAway: false,
+      "playerCard/visible": false, "sub/visible": false
+    });
+  }
+  function showPlayerCard(team, playerId) {
+    var ref = getRef();
+    if (!ref) return;
+    ref.child("display/playerCard").set({ visible: true, team: team, playerId: playerId });
+  }
+  function showSub(team) {
+    var ref = getRef();
+    if (!ref) return;
+    if (!selectedIn[team] || !selectedOut[team]) {
+      alert("IN と OUT の選手をそれぞれ選択してください");
+      return;
+    }
+    ref.child("display/sub").set({ visible: true, team: team, inId: selectedIn[team], outId: selectedOut[team] });
+  }
+</script>
+
 <body class="ctrl-body">
 
   <header class="ctrl-header py-2 px-3 d-flex justify-content-between align-items-center sticky-top">
