@@ -1,87 +1,45 @@
- :root {
-  --color-black: rgba(18, 20, 23, 0.75);          /* 黒系：透過率25%上限 */
-   --color-black-solid: #121417;
-  --color-gray-light: rgba(235, 238, 242, 0.90);   /* 白系：透過率10%上限 */
-   --color-gray-mid: rgba(90, 96, 106, 0.85);
-   --color-gray-border: rgba(255, 255, 255, 0.22);
-   --color-white: #ffffff;
-   --color-bg-ctrl: #eef1f5;
-   --color-text: #1a1a1c;
-   --color-danger: #c92a2a;
-   --color-success: #1b7f48;
-  --color-ukon: #e6a800;                           /* JIS慣用色名：鬱金色（うこん色） */
- }
-
-/* 2-1: 左上スコア＆タイマー（横一列・座布団幅固定） */
- .score-mini {
-   top: 36px;
-   left: 48px;
-  display: none;
-   align-items: stretch;
-   flex-wrap: nowrap;
-   border-radius: 2px;
-   overflow: hidden;
-   font-weight: 700;
-   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
- }
-.score-mini.is-visible {
-  display: flex;
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 1030;
 }
- .score-mini-period,
- .score-mini-team,
- .score-mini-score,
- .score-mini-timer,
- .score-mini-at {
-   height: 56px;
-   flex-shrink: 0;
-   white-space: nowrap;
- }
-
-
- .kickoff-title,
- .player-card-telop,
- .sub-telop,
- .lineup-telop {
-   background: rgba(18, 20, 23, 0.75);
- }
- .lineup-header,
- .player-card-head,
- .broadcast-info-label {
-   background: rgba(235, 238, 242, 0.90);
-   color: #121417;
- }
-
-/* 5 & 6: コントローラーの枠線・可読性・うこん色トグル・タイマー均等配置 */
- .ctrl-body .btn {
-   border: 1.5px solid #495057;
- }
- .timer-controls-grid {
-   display: grid;
-   grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
-   gap: 10px;
-   align-items: center;
- }
- .telop-grid {
-   display: grid;
-   grid-template-columns: repeat(3, minmax(0, 1fr));
-   gap: 10px;
- }
- .telop-btn-square {
-   width: 100%;
-   aspect-ratio: 1 / 1;
-   display: flex;
-   align-items: center;
-   justify-content: center;
-   text-align: center;
-   white-space: normal;
-   line-height: 1.25;
-   font-weight: 700;
-   background-color: #adb5bd;
-   color: #121417;
-   border: 1.5px solid #495057;
- }
- .telop-btn-square.is-active {
-   background-color: var(--color-ukon);
-   color: #121417;
-   border-color: #7a5800;
- }
+.app-header .nav-pills .nav-link {
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.55);
+  background: transparent;
+}
+.app-header .nav-pills .nav-link.active {
+  background: #fff;
+  color: var(--navy, #223a70);
+}
+#btn-swap-flash.is-flashing {
+  background-color: var(--navy, #223a70);
+  color: #fff;
+  transition: background-color 0.08s ease;
+}
+:root {
+  --telop-btn-size: 100px;
+}
+body.is-desktop {
+  --telop-btn-size: 120px;
+}
+@media (min-width: 1400px) {
+  body.is-desktop {
+    --telop-btn-size: 150px;
+  }
+}
+.telop-btn {
+  border-radius: 6px;
+}
+.score-large-scorers {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 8px 24px;
+  background: var(--black-h2, rgba(20, 22, 25, 0.90));
+  font-family: var(--font-jp, "BIZ UDPGothic", sans-serif);
+  font-size: 18px;
+}
+.scorer-col.right {
+  text-align: right;
+}
