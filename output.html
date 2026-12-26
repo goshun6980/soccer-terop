@@ -385,14 +385,20 @@
     </div>
   </div>
 
-  <div id="layer-score-large" class="layer score-large">
-    <div class="score-large-main">
-      <div class="score-large-team"><span class="team-bar" id="out-lg-left-bar"></span><span id="out-lg-left-name">HOME</span></div>
-      <div class="score-large-num"><span id="out-lg-left-score">0</span> - <span id="out-lg-right-score">0</span></div>
-      <div class="score-large-team right"><span id="out-lg-right-name">AWAY</span><span class="team-bar" id="out-lg-right-bar"></span></div>
-    </div>
-    <div class="score-large-sub" id="out-lg-sub">前半</div>
+<!-- 下部スコア大：チーム別得点者・得点時間を追加 -->
+<div id="layer-score-large" class="layer score-large">
+  <div class="score-large-main">
+    <div class="score-large-team"><span class="team-bar" id="out-lg-left-bar"></span><span id="out-lg-left-name">HOME</span></div>
+    <div class="score-large-num"><span id="out-lg-left-score">0</span> - <span id="out-lg-right-score">0</span></div>
+    <div class="score-large-team right"><span id="out-lg-right-name">AWAY</span><span class="team-bar" id="out-lg-right-bar"></span></div>
   </div>
+  <div class="score-large-scorers">
+    <div class="scorer-col left" id="out-lg-left-scorers"></div>
+    <div class="scorer-col right" id="out-lg-right-scorers"></div>
+  </div>
+  <div class="score-large-sub" id="out-lg-sub">前半</div>
+</div>
+
 
   <div id="layer-kickoff" class="layer kickoff-box">
     <div class="kickoff-h1" id="out-kickoff-title">試合タイトル</div>
@@ -516,15 +522,17 @@
         document.getElementById("out-kickoff-venue").textContent = dash(m.venue);
         setVisible("layer-kickoff", !!d.kickoffTitle);
 
-        var gt = d.goalToast || {};
-        if (gt.visible) {
-          var gTeam = t[gt.team] || {};
-          document.getElementById("out-goal-team").textContent = dash(gTeam.name || gt.team);
-          document.getElementById("out-goal-scorer").textContent = "得点者: " + dash(gt.scorerName);
-          setVisible("layer-goal", true);
-        } else {
-          setVisible("layer-goal", false);
-        }
+/* render() 内：GOALトースト表示を停止し、下部スコアへチーム別得点者＆時間を描画 */
+setVisible("layer-goal", false);
+
+var goalEvents = (m.goalEvents) || {};
+function formatScorers(key) {
+  var arr = Array.isArray(goalEvents[key]) ? goalEvents[key] : [];
+  return arr.map(function (g) { return dash(g.scorer) + " " + dash(g.time); }).join(" / ");
+}
+document.getElementById("out-lg-left-scorers").textContent = formatScorers(leftKey);
+document.getElementById("out-lg-right-scorers").textContent = formatScorers(rightKey);
+
 
         var pc = d.playerCard || {};
         var listFn = (typeof getPlayersArray === "function") ? getPlayersArray : function () { return []; };
