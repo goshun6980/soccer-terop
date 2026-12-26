@@ -1,445 +1,87 @@
-@charset "UTF-8";
+ :root {
+  --color-black: rgba(18, 20, 23, 0.75);          /* 黒系：透過率25%上限 */
+   --color-black-solid: #121417;
+  --color-gray-light: rgba(235, 238, 242, 0.90);   /* 白系：透過率10%上限 */
+   --color-gray-mid: rgba(90, 96, 106, 0.85);
+   --color-gray-border: rgba(255, 255, 255, 0.22);
+   --color-white: #ffffff;
+   --color-bg-ctrl: #eef1f5;
+   --color-text: #1a1a1c;
+   --color-danger: #c92a2a;
+   --color-success: #1b7f48;
+  --color-ukon: #e6a800;                           /* JIS慣用色名：鬱金色（うこん色） */
+ }
 
-:root {
-  --color-black: rgba(18, 20, 23, 0.88);
-  --color-black-solid: #121417;
-  --color-gray-light: rgba(235, 238, 242, 0.92);
-  --color-gray-mid: rgba(90, 96, 106, 0.85);
-  --color-gray-border: rgba(255, 255, 255, 0.22);
-  --color-white: #ffffff;
-  --color-bg-ctrl: #eef1f5;
-  --color-text: #1a1a1c;
-  --color-danger: #c92a2a;
-  --color-success: #1b7f48;
-  --font-jp: "BIZ UDPGothic", "BIZ UDGothic", sans-serif;
-  --font-en: "Open Sans", "BIZ UDPGothic", "BIZ UDGothic", sans-serif;
-}
-
-html, body {
-  font-family: var(--font-en), var(--font-jp);
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
-}
-
-.num-tabular {
-  font-family: var(--font-en), var(--font-jp);
-  font-variant-numeric: tabular-nums;
-}
-
-/* ===== Output (OBS 透過表示用 / グリーンバック廃止) ===== */
-body.output-body {
-  width: 1920px;
-  height: 1080px;
-  overflow: hidden;
-  background-color: transparent;
-  position: relative;
-  user-select: none;
-}
-
-.telop-layer {
-  position: absolute;
+/* 2-1: 左上スコア＆タイマー（横一列・座布団幅固定） */
+ .score-mini {
+   top: 36px;
+   left: 48px;
   display: none;
+   align-items: stretch;
+   flex-wrap: nowrap;
+   border-radius: 2px;
+   overflow: hidden;
+   font-weight: 700;
+   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+ }
+.score-mini.is-visible {
+  display: flex;
 }
-.telop-layer.is-visible {
-  display: block;
-}
+ .score-mini-period,
+ .score-mini-team,
+ .score-mini-score,
+ .score-mini-timer,
+ .score-mini-at {
+   height: 56px;
+   flex-shrink: 0;
+   white-space: nowrap;
+ }
 
-/* 左上スコア＆タイマー（座布団幅固定） */
-.score-mini {
-  top: 36px;
-  left: 48px;
-  display: flex;
-  align-items: stretch;
-  border-radius: 2px;
-  overflow: hidden;
-  font-weight: 700;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
-}
-.score-mini-period {
-  width: 128px;
-  flex: 0 0 128px;
-  background: var(--color-gray-light);
-  color: var(--color-black-solid);
-  font-size: 22px;
-  font-family: var(--font-jp);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  white-space: nowrap;
-}
-.score-mini-team {
-  width: 184px;
-  flex: 0 0 184px;
-  background: var(--color-black);
-  color: var(--color-white);
-  font-size: 24px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  overflow: hidden;
-  white-space: nowrap;
-}
-.team-bar {
-  width: 7px;
-  height: 28px;
-  flex: 0 0 7px;
-  border-radius: 2px;
-}
-.score-mini-score {
-  width: 136px;
-  flex: 0 0 136px;
-  background: var(--color-gray-light);
-  color: var(--color-black-solid);
-  font-size: 32px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  font-variant-numeric: tabular-nums;
-}
-.score-mini-timer {
-  width: 136px;
-  flex: 0 0 136px;
-  background: var(--color-black);
-  color: var(--color-white);
-  font-size: 28px;
-  font-variant-numeric: tabular-nums;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.score-mini-at {
-  width: 80px;
-  flex: 0 0 80px;
-  background: rgba(201, 42, 42, 0.92);
-  color: var(--color-white);
-  font-size: 24px;
-  font-variant-numeric: tabular-nums;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
 
-/* 右上：解説・実況・天候 3点セットテロップ */
-.broadcast-info {
-  top: 36px;
-  right: 48px;
-  width: 560px;
-  background: var(--color-black);
-  color: var(--color-white);
-  border-left: 6px solid var(--color-gray-light);
-  border-radius: 2px;
-  overflow: hidden;
-  font-weight: 700;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
-}
-.broadcast-info-row {
-  display: flex;
-  align-items: center;
-  padding: 9px 18px;
-  font-size: 20px;
-  gap: 14px;
-  border-bottom: 1px solid var(--color-gray-border);
-  white-space: nowrap;
-}
-.broadcast-info-row:last-child {
-  border-bottom: none;
-}
-.broadcast-info-label {
-  width: 72px;
-  flex: 0 0 72px;
-  background: var(--color-gray-light);
-  color: var(--color-black-solid);
-  font-size: 16px;
-  text-align: center;
-  padding: 2px 6px;
-  border-radius: 2px;
-  font-family: var(--font-jp);
-}
+ .kickoff-title,
+ .player-card-telop,
+ .sub-telop,
+ .lineup-telop {
+   background: rgba(18, 20, 23, 0.75);
+ }
+ .lineup-header,
+ .player-card-head,
+ .broadcast-info-label {
+   background: rgba(235, 238, 242, 0.90);
+   color: #121417;
+ }
 
-/* 下部スコア大（センターサークル再開時） */
-.score-large {
-  bottom: 72px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 1140px;
-  background: var(--color-black);
-  border-top: 6px solid var(--color-gray-light);
-  border-radius: 2px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
-  color: var(--color-white);
-  overflow: hidden;
-}
-.score-large-inner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 20px 44px;
-}
-.score-large-team {
-  width: 380px;
-  flex: 0 0 380px;
-  font-size: 36px;
-  font-weight: 700;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  overflow: hidden;
-  white-space: nowrap;
-}
-.score-large-team.right {
-  justify-content: flex-end;
-}
-.score-large-box {
-  width: 240px;
-  flex: 0 0 240px;
-  background: var(--color-gray-light);
-  color: var(--color-black-solid);
-  font-size: 54px;
-  font-weight: 700;
-  text-align: center;
-  padding: 4px 0;
-  border-radius: 2px;
-  font-variant-numeric: tabular-nums;
-}
-.score-large-sub {
-  background: rgba(255, 255, 255, 0.14);
-  color: var(--color-gray-light);
-  text-align: center;
-  font-size: 22px;
-  font-weight: 700;
-  padding: 8px 20px;
-}
-
-/* 下部キックオフタイトル */
-.kickoff-title {
-  bottom: 72px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 920px;
-  background: var(--color-black);
-  border-left: 8px solid var(--color-gray-light);
-  color: var(--color-white);
-  padding: 20px 38px;
-  border-radius: 2px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
-}
-.kickoff-title-main {
-  font-size: 36px;
-  font-weight: 700;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.kickoff-title-sub {
-  font-size: 22px;
-  color: #d6dae0;
-  margin-top: 4px;
-}
-
-/* 選手情報テロップ */
-.player-card-telop {
-  bottom: 72px;
-  left: 64px;
-  width: 820px;
-  background: var(--color-black);
-  border-left: 8px solid var(--color-gray-light);
-  color: var(--color-white);
-  border-radius: 2px;
-  overflow: hidden;
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
-}
-.player-card-head {
-  background: var(--color-gray-light);
-  color: var(--color-black-solid);
-  padding: 8px 24px;
-  font-size: 20px;
-  display: flex;
-  justify-content: space-between;
-  font-weight: 700;
-}
-.player-card-body {
-  padding: 18px 28px;
-  display: flex;
-  align-items: center;
-  gap: 24px;
-}
-.player-card-no {
-  width: 96px;
-  flex: 0 0 96px;
-  text-align: center;
-  font-size: 54px;
-  font-weight: 700;
-  color: var(--color-white);
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-}
-.player-card-name {
-  font-size: 38px;
-  font-weight: 700;
-}
-.player-card-meta {
-  font-size: 21px;
-  margin-top: 6px;
-  color: #d6dae0;
-}
-.player-card-stats {
-  background: rgba(255, 255, 255, 0.12);
-  padding: 10px 28px;
-  font-size: 21px;
-  display: flex;
-  gap: 24px;
-  font-weight: 700;
-}
-
-/* 選手交代 (IN / OUT) */
-.sub-telop {
-  bottom: 72px;
-  left: 64px;
-  width: 720px;
-  background: var(--color-black);
-  color: var(--color-white);
-  border-radius: 2px;
-  overflow: hidden;
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
-}
-.sub-row {
-  display: flex;
-  align-items: center;
-  padding: 14px 24px;
-  font-size: 30px;
-  font-weight: 700;
-  gap: 18px;
-}
-.sub-badge {
-  width: 92px;
-  flex: 0 0 92px;
-  padding: 4px 0;
-  border-radius: 2px;
-  font-size: 21px;
-  text-align: center;
-}
-.sub-badge.in {
-  background: var(--color-success);
-  color: #fff;
-}
-.sub-badge.out {
-  background: var(--color-danger);
-  color: #fff;
-}
-
-/* 試合前スタメン一覧 */
-.lineup-telop {
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: 980px;
-  background: var(--color-black);
-  border-top: 6px solid var(--color-gray-light);
-  border-radius: 2px;
-  color: var(--color-white);
-  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55);
-  overflow: hidden;
-}
-.lineup-header {
-  background: var(--color-gray-light);
-  color: var(--color-black-solid);
-  padding: 18px 32px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-.lineup-title {
-  font-size: 32px;
-  font-weight: 700;
-}
-.lineup-count {
-  font-size: 21px;
-  font-weight: 700;
-}
-.lineup-list {
-  padding: 16px 32px 24px;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px 32px;
-}
-.lineup-item {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  font-size: 25px;
-  padding: 6px 0;
-  border-bottom: 1px solid var(--color-gray-border);
-}
-.lineup-pos {
-  width: 64px;
-  flex: 0 0 64px;
-  background: var(--color-gray-light);
-  color: var(--color-black-solid);
-  font-size: 18px;
-  font-weight: 700;
-  padding: 2px 0;
-  border-radius: 2px;
-  text-align: center;
-}
-
-/* ===== Controller (操作画面用：黒・薄い灰色基調) ===== */
-body.ctrl-body {
-  background-color: var(--color-bg-ctrl);
-  color: var(--color-text);
-  padding-bottom: 40px;
-}
-.ctrl-header {
-  background-color: var(--color-black-solid);
-  color: var(--color-white);
-  border-bottom: 3px solid #9aa2ad;
-}
-.btn-mono-dark {
-  background-color: #2b3038;
-  border-color: #2b3038;
-  color: var(--color-white);
-  font-weight: 700;
-}
-.btn-mono-dark:hover, .btn-mono-dark:active {
-  background-color: #121417;
-  color: var(--color-white);
-}
-.btn-mono-light {
-  background-color: #e4e7ec;
-  border-color: #b8bec7;
-  color: #121417;
-  font-weight: 700;
-}
-.btn-mono-light:hover, .btn-mono-light:active {
-  background-color: #cfd5de;
-  color: #121417;
-}
-.telop-toggle.active {
-  background-color: #121417 !important;
-  color: #ffffff !important;
-  border-color: #121417 !important;
-  box-shadow: inset 0 0 0 2px #d0d5dd;
-}
-.score-btn-big {
-  font-size: 1.35rem;
-  font-weight: 700;
-  min-height: 60px;
-}
-.timer-display {
-  width: 150px;
-  text-align: center;
-  font-size: 2.2rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  background: #121417;
-  color: #e5e7eb;
-  border-radius: 6px;
-  padding: 6px 12px;
-  letter-spacing: 2px;
-}
-.material-symbols-outlined {
-  vertical-align: middle;
-  font-size: 20px;
-}
+/* 5 & 6: コントローラーの枠線・可読性・うこん色トグル・タイマー均等配置 */
+ .ctrl-body .btn {
+   border: 1.5px solid #495057;
+ }
+ .timer-controls-grid {
+   display: grid;
+   grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+   gap: 10px;
+   align-items: center;
+ }
+ .telop-grid {
+   display: grid;
+   grid-template-columns: repeat(3, minmax(0, 1fr));
+   gap: 10px;
+ }
+ .telop-btn-square {
+   width: 100%;
+   aspect-ratio: 1 / 1;
+   display: flex;
+   align-items: center;
+   justify-content: center;
+   text-align: center;
+   white-space: normal;
+   line-height: 1.25;
+   font-weight: 700;
+   background-color: #adb5bd;
+   color: #121417;
+   border: 1.5px solid #495057;
+ }
+ .telop-btn-square.is-active {
+   background-color: var(--color-ukon);
+   color: #121417;
+   border-color: #7a5800;
+ }
