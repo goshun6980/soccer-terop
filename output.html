@@ -2,110 +2,431 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>SoccerTelop Output</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Open+Sans:wght@600;700&display=swap" rel="stylesheet">
-  <link href="css/style.css" rel="stylesheet">
-</head>
-<body class="output-body">
+  <style>
+    :root {
+      /* 透過率ルール: 白系=10%、黒系=最大20%（5%刻み: 0/5/10/15/20%） */
+      --op-h1: 1;          /* h1相当: 不透明 */
+      --op-h2: 0.90;       /* h2相当: 黒系10%透過相当 */
+      --op-h3: 0.80;       /* h3相当: 黒系20%透過相当 */
+      --black-h1: #141619;
+      --black-h2: rgba(20, 22, 25, 0.90); /* 10%透過 */
+      --black-h3: rgba(34, 37, 42, 0.80); /* 20%透過 */
+      --white-h1: rgba(244, 246, 248, 0.90); /* 白系10%透過 */
+      --gray-line: rgba(255, 255, 255, 0.22);
+      --font-jp: "BIZ UDPGothic", sans-serif;
+      --font-en: "Open Sans", "BIZ UDPGothic", sans-serif;
+    }
 
-  <!-- 左上スコア＆タイマー -->
-  <div id="layer-score-mini" class="telop-layer score-mini">
-    <div class="score-mini-period" id="out-mini-period">前半</div>
-    <div class="score-mini-team" style="width:184px;">
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      width: 1920px;
+      height: 1080px;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background: transparent;
+      font-family: var(--font-en), var(--font-jp);
+      color: #f4f6f8;
+    }
+
+    .layer {
+      position: absolute;
+      display: none;
+    }
+    .layer.is-visible { display: block; }
+
+    /* 左上スコア＆タイマー（横一列・固定座布団） */
+    .score-mini {
+      top: 36px;
+      left: 48px;
+      align-items: stretch;
+      flex-wrap: nowrap;
+      border: 1px solid var(--gray-line);
+      border-radius: 6px;
+      overflow: hidden;
+      font-weight: 700;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.20);
+    }
+    .layer.score-mini.is-visible { display: flex; width: max-content; }
+
+    .mini-period {
+      width: 112px;
+      height: 56px;
+      background: var(--white-h1);
+      color: #141619;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-jp);
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+    .mini-team {
+      width: 176px;
+      height: 56px;
+      background: var(--black-h2);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 14px;
+      font-size: 22px;
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
+    .mini-team.right { justify-content: flex-end; }
+    .team-bar {
+      width: 8px;
+      height: 30px;
+      border-radius: 2px;
+      flex-shrink: 0;
+    }
+    .mini-score {
+      width: 124px;
+      height: 56px;
+      background: var(--black-h1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      font-size: 28px;
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+    .mini-timer {
+      width: 124px;
+      height: 56px;
+      background: var(--black-h3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+    .mini-at {
+      width: 72px;
+      height: 56px;
+      background: #8f2d38;
+      color: #fff;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+
+    /* 右上：解説・実況・天候 */
+    .broadcast-panel {
+      top: 36px;
+      right: 48px;
+      width: 440px;
+      border: 1px solid var(--gray-line);
+      border-radius: 8px;
+      overflow: hidden;
+      font-family: var(--font-jp);
+    }
+    .broadcast-row {
+      display: flex;
+      align-items: center;
+      min-height: 44px;
+      border-bottom: 1px solid rgba(255,255,255,0.12);
+    }
+    .broadcast-row:last-child { border-bottom: none; }
+    .broadcast-label {
+      width: 84px;
+      align-self: stretch;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--white-h1);
+      color: #141619;
+      font-weight: 700;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+    .broadcast-val {
+      flex: 1;
+      padding: 8px 14px;
+      background: var(--black-h3);
+      font-size: 18px;
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    /* 下部スコア大 */
+    .score-large {
+      left: 50%;
+      bottom: 72px;
+      transform: translateX(-50%);
+      min-width: 760px;
+      border: 1px solid var(--gray-line);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .score-large-main {
+      display: flex;
+      align-items: stretch;
+      background: var(--black-h2);
+    }
+    .score-large-team {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 16px 24px;
+      font-size: 30px;
+      font-weight: 700;
+    }
+    .score-large-team.right { justify-content: flex-end; }
+    .score-large-num {
+      min-width: 150px;
+      background: var(--black-h1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 40px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    .score-large-sub {
+      background: var(--black-h3);
+      padding: 8px 20px;
+      text-align: center;
+      font-family: var(--font-jp);
+      font-size: 18px;
+    }
+
+    /* キックオフタイトル */
+    .kickoff-box {
+      left: 50%;
+      bottom: 84px;
+      transform: translateX(-50%);
+      min-width: 720px;
+      border: 1px solid var(--gray-line);
+      border-radius: 8px;
+      overflow: hidden;
+      font-family: var(--font-jp);
+    }
+    .kickoff-h1 {
+      background: var(--black-h1);
+      padding: 18px 32px;
+      font-size: 36px;
+      font-weight: 700;
+      text-align: center;
+    }
+    .kickoff-h2 {
+      background: var(--black-h3);
+      padding: 10px 24px;
+      font-size: 20px;
+      text-align: center;
+    }
+
+    /* 得点通知テロップ */
+    .goal-toast {
+      left: 50%;
+      bottom: 200px;
+      transform: translateX(-50%);
+      min-width: 560px;
+      border: 1px solid var(--gray-line);
+      border-radius: 8px;
+      overflow: hidden;
+      font-family: var(--font-jp);
+    }
+    .goal-h1 {
+      background: var(--black-h1);
+      padding: 12px 24px;
+      font-size: 28px;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .goal-h2 {
+      background: var(--black-h3);
+      padding: 10px 24px;
+      font-size: 22px;
+    }
+
+    /* 選手カード */
+    .player-card {
+      right: 48px;
+      bottom: 72px;
+      width: 480px;
+      border: 1px solid var(--gray-line);
+      border-radius: 8px;
+      overflow: hidden;
+      font-family: var(--font-jp);
+    }
+    .pc-head {
+      background: var(--white-h1);
+      color: #141619;
+      padding: 8px 16px;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+    }
+    .pc-body {
+      background: var(--black-h1);
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .pc-no { font-size: 44px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .pc-name { font-size: 28px; font-weight: 700; }
+    .pc-meta { font-size: 16px; opacity: 0.9; }
+    .pc-stats {
+      background: var(--black-h3);
+      padding: 10px 18px;
+      font-size: 16px;
+    }
+
+    /* 選手交代 */
+    .sub-box {
+      left: 48px;
+      bottom: 72px;
+      width: 480px;
+      border: 1px solid var(--gray-line);
+      border-radius: 8px;
+      overflow: hidden;
+      font-family: var(--font-jp);
+    }
+    .sub-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 12px 18px;
+      font-size: 22px;
+      font-weight: 700;
+    }
+    .sub-row.in { background: var(--black-h1); }
+    .sub-row.out { background: var(--black-h3); border-top: 1px solid var(--gray-line); }
+    .badge-io {
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-size: 15px;
+      background: var(--white-h1);
+      color: #141619;
+    }
+
+    /* スタメン一覧 */
+    .lineup-box {
+      left: 48px;
+      top: 124px;
+      width: 520px;
+      border: 1px solid var(--gray-line);
+      border-radius: 8px;
+      overflow: hidden;
+      font-family: var(--font-jp);
+    }
+    .lineup-head {
+      background: var(--black-h1);
+      padding: 14px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+    }
+    .lineup-title { font-size: 26px; font-weight: 700; }
+    .lineup-sub { font-size: 15px; color: #d5dae0; }
+    .lineup-grid {
+      background: var(--black-h3);
+      padding: 12px 20px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px 16px;
+    }
+    .lineup-item {
+      display: flex;
+      gap: 8px;
+      font-size: 18px;
+      border-bottom: 1px solid rgba(255,255,255,0.12);
+      padding-bottom: 4px;
+    }
+  </style>
+</head>
+<body>
+  <div id="layer-score-mini" class="layer score-mini">
+    <div class="mini-period" id="out-mini-period">前半</div>
+    <div class="mini-team">
       <span class="team-bar" id="out-mini-left-bar"></span>
       <span id="out-mini-left-name">HOM</span>
     </div>
-    <div class="score-mini-score">
+    <div class="mini-score">
       <span id="out-mini-left-score">0</span>
       <span>-</span>
       <span id="out-mini-right-score">0</span>
     </div>
-    <div class="score-mini-team" style="width:184px;">
+    <div class="mini-team right">
       <span id="out-mini-right-name">AWY</span>
       <span class="team-bar" id="out-mini-right-bar"></span>
     </div>
-    <div class="score-mini-timer" id="out-mini-timer">00:00</div>
-    <div class="score-mini-at" id="out-mini-at" style="display:none;">+0</div>
+    <div class="mini-timer" id="out-mini-timer">00:00</div>
+    <div class="mini-at" id="out-mini-at">+0</div>
   </div>
 
-  <!-- 右上：解説・実況・天候 3点セット（初期非表示） -->
-  <div id="layer-broadcast-info" class="telop-layer broadcast-info">
-    <div class="broadcast-info-row">
-      <span class="broadcast-info-label">解説</span>
-      <span id="out-commentator">—</span>
-    </div>
-    <div class="broadcast-info-row">
-      <span class="broadcast-info-label">実況</span>
-      <span id="out-play-by-play">—</span>
-    </div>
-    <div class="broadcast-info-row">
-      <span class="broadcast-info-label">天候</span>
-      <span id="out-weather-cond">晴れ</span>
-      <span id="out-weather-temp">20.0℃</span>
-      <span id="out-weather-wind">風 1.5m/s</span>
+  <div id="layer-broadcast-info" class="layer broadcast-panel">
+    <div class="broadcast-row"><div class="broadcast-label">解説</div><div class="broadcast-val" id="out-commentator">---</div></div>
+    <div class="broadcast-row"><div class="broadcast-label">実況</div><div class="broadcast-val" id="out-play-by-play">---</div></div>
+    <div class="broadcast-row">
+      <div class="broadcast-label">天候</div>
+      <div class="broadcast-val">
+        <span id="out-weather-cond">---</span>
+        <span id="out-weather-temp">---</span>
+        <span id="out-weather-wind">---</span>
+      </div>
     </div>
   </div>
 
-  <!-- 下部スコア大（センターサークル再開時） -->
-  <div id="layer-score-large" class="telop-layer score-large">
-    <div class="score-large-inner">
-      <div class="score-large-team">
-        <span class="team-bar" id="out-lg-left-bar"></span>
-        <span id="out-lg-left-name">HOME</span>
-      </div>
-      <div class="score-large-box">
-        <span id="out-lg-left-score">0</span> - <span id="out-lg-right-score">0</span>
-      </div>
-      <div class="score-large-team right">
-        <span id="out-lg-right-name">AWAY</span>
-        <span class="team-bar" id="out-lg-right-bar"></span>
-      </div>
+  <div id="layer-score-large" class="layer score-large">
+    <div class="score-large-main">
+      <div class="score-large-team"><span class="team-bar" id="out-lg-left-bar"></span><span id="out-lg-left-name">HOME</span></div>
+      <div class="score-large-num"><span id="out-lg-left-score">0</span> - <span id="out-lg-right-score">0</span></div>
+      <div class="score-large-team right"><span id="out-lg-right-name">AWAY</span><span class="team-bar" id="out-lg-right-bar"></span></div>
     </div>
     <div class="score-large-sub" id="out-lg-sub">前半</div>
   </div>
 
-  <!-- 下部キックオフタイトル -->
-  <div id="layer-kickoff" class="telop-layer kickoff-title">
-    <div class="kickoff-title-main" id="out-kickoff-title">試合タイトル</div>
-    <div class="kickoff-title-sub" id="out-kickoff-venue">会場</div>
+  <div id="layer-kickoff" class="layer kickoff-box">
+    <div class="kickoff-h1" id="out-kickoff-title">試合タイトル</div>
+    <div class="kickoff-h2" id="out-kickoff-venue">会場</div>
   </div>
 
-  <!-- 選手情報テロップ -->
-  <div id="layer-player-card" class="telop-layer player-card-telop">
-    <div class="player-card-head">
-      <span id="out-pc-team">チーム名</span>
-      <span id="out-pc-pos">POS</span>
-    </div>
-    <div class="player-card-body">
-      <div class="player-card-no" id="out-pc-no">10</div>
+  <div id="layer-goal" class="layer goal-toast">
+    <div class="goal-h1"><span>GOAL</span><span id="out-goal-team">TEAM</span></div>
+    <div class="goal-h2" id="out-goal-scorer">得点者: ---</div>
+  </div>
+
+  <div id="layer-player-card" class="layer player-card">
+    <div class="pc-head"><span id="out-pc-team">---</span><span id="out-pc-pos">---</span></div>
+    <div class="pc-body">
+      <div class="pc-no" id="out-pc-no">--</div>
       <div>
-        <div class="player-card-name" id="out-pc-name">選手名</div>
-        <div class="player-card-meta" id="out-pc-meta"></div>
+        <div class="pc-name" id="out-pc-name">---</div>
+        <div class="pc-meta" id="out-pc-meta"></div>
       </div>
     </div>
-    <div class="player-card-stats" id="out-pc-stats"></div>
+    <div class="pc-stats" id="out-pc-stats"></div>
   </div>
 
-  <!-- 選手交代 (IN / OUT) -->
-  <div id="layer-sub" class="telop-layer sub-telop">
-    <div class="sub-row">
-      <span class="sub-badge in">IN</span>
-      <span id="out-sub-in">#12 選手名</span>
-    </div>
-    <div class="sub-row" style="border-top:1px solid rgba(255,255,255,0.2);">
-      <span class="sub-badge out">OUT</span>
-      <span id="out-sub-out">#10 選手名</span>
-    </div>
+  <div id="layer-sub" class="layer sub-box">
+    <div class="sub-row in"><span class="badge-io">IN</span><span id="out-sub-in">---</span></div>
+    <div class="sub-row out"><span class="badge-io">OUT</span><span id="out-sub-out">---</span></div>
   </div>
 
-  <!-- スタメン一覧 -->
-  <div id="layer-lineup" class="telop-layer lineup-telop">
-    <div class="lineup-header">
-      <div class="lineup-title" id="out-lineup-team">チーム名</div>
-      <div class="lineup-count" id="out-lineup-count">登録 0名 / ベンチ入り 0名</div>
+  <div id="layer-lineup" class="layer lineup-box">
+    <div class="lineup-head">
+      <div class="lineup-title" id="out-lineup-team">---</div>
+      <div class="lineup-sub" id="out-lineup-count">登録 0名 / ベンチ 0名</div>
     </div>
-    <div class="lineup-list" id="out-lineup-list"></div>
+    <div class="lineup-grid" id="out-lineup-list"></div>
   </div>
 
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
@@ -113,137 +434,158 @@
   <script src="js/firebase-config.js"></script>
   <script src="js/sync.js"></script>
   <script>
-    let currentState = DEFAULT_STATE;
+    (function () {
+      var fallbackDefault = {
+        match: { title: "試合タイトル", venue: "会場未設定", period: "1H", additionalTime: 0, isSwapped: false },
+        timer: { isRunning: false, elapsedSec: 0, startTimestamp: 0 },
+        teams: {
+          home: { name: "HOME", shortName: "HOM", color: "#22252a", score: 0, registeredCount: 0, benchCount: 0 },
+          away: { name: "AWAY", shortName: "AWY", color: "#5c6066", score: 0, registeredCount: 0, benchCount: 0 }
+        },
+        display: { scoreMini: false, additionalTime: false, scoreLarge: false, kickoffTitle: false, broadcastInfo: false, lineupHome: false, lineupAway: false, goalToast: { visible: false }, playerCard: { visible: false }, sub: { visible: false } },
+        players: { home: [], away: [] },
+        weather: { condition: "---", temp: null, wind: null },
+        broadcast: { commentator: "---", playByPlay: "---" }
+      };
+      var base = (typeof DEFAULT_STATE !== "undefined") ? DEFAULT_STATE : fallbackDefault;
+      var currentState = JSON.parse(JSON.stringify(base));
 
-    function setVisible(id, flag) {
-      document.getElementById(id).classList.toggle("is-visible", !!flag);
-    }
+      function dash(v) {
+        return (v === undefined || v === null || String(v).trim() === "") ? "---" : String(v);
+      }
+      function setVisible(id, flag) {
+        var el = document.getElementById(id);
+        if (el) el.classList.toggle("is-visible", !!flag);
+      }
 
-    function render(state) {
-      currentState = Object.assign({}, DEFAULT_STATE, state, {
-        match: Object.assign({}, DEFAULT_STATE.match, state.match || {}),
-        timer: Object.assign({}, DEFAULT_STATE.timer, state.timer || {}),
-        weather: Object.assign({}, DEFAULT_STATE.weather, state.weather || {}),
-        broadcast: Object.assign({}, DEFAULT_STATE.broadcast, state.broadcast || {}),
-        display: Object.assign({}, DEFAULT_STATE.display, state.display || {})
-      });
+      function render(incoming) {
+        var s = incoming || {};
+        currentState = Object.assign({}, base, s, {
+          match: Object.assign({}, base.match, s.match || {}),
+          timer: Object.assign({}, base.timer, s.timer || {}),
+          weather: Object.assign({}, base.weather, s.weather || {}),
+          broadcast: Object.assign({}, base.broadcast, s.broadcast || {}),
+          teams: {
+            home: Object.assign({}, base.teams.home, (s.teams && s.teams.home) || {}),
+            away: Object.assign({}, base.teams.away, (s.teams && s.teams.away) || {})
+          },
+          display: Object.assign({}, base.display, s.display || {})
+        });
 
-      const d = currentState.display;
-      const m = currentState.match;
-      const t = currentState.teams || DEFAULT_STATE.teams;
+        var d = currentState.display;
+        var m = currentState.match;
+        var t = currentState.teams;
+        var leftKey = m.isSwapped ? "away" : "home";
+        var rightKey = m.isSwapped ? "home" : "away";
+        var left = t[leftKey];
+        var right = t[rightKey];
+        var periodMap = (typeof PERIOD_LABELS !== "undefined") ? PERIOD_LABELS : { "1H": "前半", "2H": "後半", "ET1": "延長前半", "ET2": "延長後半", "PK": "PK戦" };
 
-      const leftKey = m.isSwapped ? "away" : "home";
-      const rightKey = m.isSwapped ? "home" : "away";
-      const left = t[leftKey] || DEFAULT_STATE.teams.home;
-      const right = t[rightKey] || DEFAULT_STATE.teams.away;
+        document.getElementById("out-mini-period").textContent = periodMap[m.period] || dash(m.period);
+        document.getElementById("out-mini-left-name").textContent = dash(left.shortName || left.name);
+        document.getElementById("out-mini-right-name").textContent = dash(right.shortName || right.name);
+        document.getElementById("out-mini-left-bar").style.backgroundColor = left.color || "#333";
+        document.getElementById("out-mini-right-bar").style.backgroundColor = right.color || "#666";
+        document.getElementById("out-mini-left-score").textContent = left.score ?? 0;
+        document.getElementById("out-mini-right-score").textContent = right.score ?? 0;
 
-      // 左上スコア＆タイマー
-      document.getElementById("out-mini-period").textContent = PERIOD_LABELS[m.period] || m.period;
-      document.getElementById("out-mini-left-name").textContent = left.shortName;
-      document.getElementById("out-mini-right-name").textContent = right.shortName;
-      document.getElementById("out-mini-left-bar").style.backgroundColor = left.color;
-      document.getElementById("out-mini-right-bar").style.backgroundColor = right.color;
-      document.getElementById("out-mini-left-score").textContent = left.score ?? 0;
-      document.getElementById("out-mini-right-score").textContent = right.score ?? 0;
-      const atEl = document.getElementById("out-mini-at");
-      atEl.textContent = `+${m.additionalTime || 0}`;
-      atEl.style.display = d.additionalTime ? "flex" : "none";
-      setVisible("layer-score-mini", d.scoreMini);
+        var atEl = document.getElementById("out-mini-at");
+        atEl.textContent = "+" + (m.additionalTime || 0);
+        atEl.style.display = d.additionalTime ? "flex" : "none";
+        setVisible("layer-score-mini", !!d.scoreMini);
 
-      // 右上：解説・実況・天候 3点セット
-      const bc = currentState.broadcast;
-      const w = currentState.weather;
-      document.getElementById("out-commentator").textContent = bc.commentator || "—";
-      document.getElementById("out-play-by-play").textContent = bc.playByPlay || "—";
-      document.getElementById("out-weather-cond").textContent = w.condition || "";
-      document.getElementById("out-weather-temp").textContent = `${w.temp ?? "--"}℃`;
-      document.getElementById("out-weather-wind").textContent = `風 ${w.wind ?? "--"}m/s`;
-      setVisible("layer-broadcast-info", !!d.broadcastInfo);
+        var bc = currentState.broadcast;
+        var w = currentState.weather;
+        document.getElementById("out-commentator").textContent = dash(bc.commentator);
+        document.getElementById("out-play-by-play").textContent = dash(bc.playByPlay);
+        document.getElementById("out-weather-cond").textContent = dash(w.condition);
+        document.getElementById("out-weather-temp").textContent = (w.temp === undefined || w.temp === null || w.temp === "") ? "---" : (w.temp + "℃");
+        document.getElementById("out-weather-wind").textContent = (w.wind === undefined || w.wind === null || w.wind === "") ? "---" : ("風 " + w.wind + "m/s");
+        setVisible("layer-broadcast-info", !!d.broadcastInfo);
 
-      // 下部スコア大
-      document.getElementById("out-lg-left-name").textContent = left.name;
-      document.getElementById("out-lg-right-name").textContent = right.name;
-      document.getElementById("out-lg-left-bar").style.backgroundColor = left.color;
-      document.getElementById("out-lg-right-bar").style.backgroundColor = right.color;
-      document.getElementById("out-lg-left-score").textContent = left.score ?? 0;
-      document.getElementById("out-lg-right-score").textContent = right.score ?? 0;
-      document.getElementById("out-lg-sub").textContent = `${m.title} ｜ ${PERIOD_LABELS[m.period] || m.period}`;
-      setVisible("layer-score-large", d.scoreLarge);
+        document.getElementById("out-lg-left-name").textContent = dash(left.name);
+        document.getElementById("out-lg-right-name").textContent = dash(right.name);
+        document.getElementById("out-lg-left-bar").style.backgroundColor = left.color || "#333";
+        document.getElementById("out-lg-right-bar").style.backgroundColor = right.color || "#666";
+        document.getElementById("out-lg-left-score").textContent = left.score ?? 0;
+        document.getElementById("out-lg-right-score").textContent = right.score ?? 0;
+        document.getElementById("out-lg-sub").textContent = dash(m.title) + " ｜ " + (periodMap[m.period] || dash(m.period));
+        setVisible("layer-score-large", !!d.scoreLarge);
 
-      // キックオフタイトル
-      document.getElementById("out-kickoff-title").textContent = m.title;
-      document.getElementById("out-kickoff-venue").textContent = m.venue;
-      setVisible("layer-kickoff", d.kickoffTitle);
+        document.getElementById("out-kickoff-title").textContent = dash(m.title);
+        document.getElementById("out-kickoff-venue").textContent = dash(m.venue);
+        setVisible("layer-kickoff", !!d.kickoffTitle);
 
-      // 選手情報カード
-      const pc = d.playerCard || {};
-      if (pc.visible && pc.playerId) {
-        const list = getPlayersArray(currentState.players, pc.team);
-        const p = list.find(x => x.id === pc.playerId);
-        if (p) {
-          const teamInfo = t[pc.team] || {};
-          document.getElementById("out-pc-team").textContent = `${teamInfo.name}（登録${teamInfo.registeredCount || 0}名 / ベンチ${teamInfo.benchCount || 0}名）`;
-          document.getElementById("out-pc-pos").textContent = p.pos || "";
-          document.getElementById("out-pc-no").textContent = p.no || "";
-          document.getElementById("out-pc-name").textContent = p.name || "";
-          const metaParts = [];
-          if (p.age) metaParts.push(`${p.age}歳`);
-          if (p.grade) metaParts.push(p.grade);
-          if (p.height || p.weight) metaParts.push(`${p.height || "-"}cm / ${p.weight || "-"}kg`);
-          if (p.origin) metaParts.push(p.origin);
-          document.getElementById("out-pc-meta").textContent = metaParts.join(" ｜ ");
-          const statsParts = [`得点: ${p.goals || 0}`, `YC: ${p.yc || 0}`, `RC: ${p.rc || 0}`];
-          if (p.comment) statsParts.push(`「${p.comment}」`);
-          document.getElementById("out-pc-stats").textContent = statsParts.join(" ");
-          setVisible("layer-player-card", true);
+        var gt = d.goalToast || {};
+        if (gt.visible) {
+          var gTeam = t[gt.team] || {};
+          document.getElementById("out-goal-team").textContent = dash(gTeam.name || gt.team);
+          document.getElementById("out-goal-scorer").textContent = "得点者: " + dash(gt.scorerName);
+          setVisible("layer-goal", true);
+        } else {
+          setVisible("layer-goal", false);
+        }
+
+        var pc = d.playerCard || {};
+        var listFn = (typeof getPlayersArray === "function") ? getPlayersArray : function () { return []; };
+        if (pc.visible && pc.playerId) {
+          var p = listFn(currentState.players, pc.team).find(function (x) { return x.id === pc.playerId; });
+          if (p) {
+            var ti = t[pc.team] || {};
+            document.getElementById("out-pc-team").textContent = dash(ti.name);
+            document.getElementById("out-pc-pos").textContent = dash(p.pos);
+            document.getElementById("out-pc-no").textContent = dash(p.no);
+            document.getElementById("out-pc-name").textContent = dash(p.name);
+            document.getElementById("out-pc-meta").textContent = [dash(p.age) + "歳", dash(p.grade), dash(p.origin)].join(" ｜ ");
+            document.getElementById("out-pc-stats").textContent = "得点: " + (p.goals || 0) + " / YC: " + (p.yc || 0) + " / RC: " + (p.rc || 0) + " / " + dash(p.comment);
+            setVisible("layer-player-card", true);
+          } else {
+            setVisible("layer-player-card", false);
+          }
         } else {
           setVisible("layer-player-card", false);
         }
-      } else {
-        setVisible("layer-player-card", false);
+
+        var sub = d.sub || {};
+        if (sub.visible) {
+          var sList = listFn(currentState.players, sub.team);
+          var pIn = sList.find(function (x) { return x.id === sub.inId; });
+          var pOut = sList.find(function (x) { return x.id === sub.outId; });
+          document.getElementById("out-sub-in").textContent = pIn ? ("#" + dash(pIn.no) + " " + dash(pIn.name) + " (" + dash(pIn.pos) + ")") : "---";
+          document.getElementById("out-sub-out").textContent = pOut ? ("#" + dash(pOut.no) + " " + dash(pOut.name) + " (" + dash(pOut.pos) + ")") : "---";
+          setVisible("layer-sub", true);
+        } else {
+          setVisible("layer-sub", false);
+        }
+
+        var lineupKey = d.lineupHome ? "home" : (d.lineupAway ? "away" : null);
+        if (lineupKey) {
+          var lTeam = t[lineupKey];
+          var starters = listFn(currentState.players, lineupKey).filter(function (p) { return Number(p.isStarter) === 1; });
+          document.getElementById("out-lineup-team").textContent = dash(lTeam.name);
+          document.getElementById("out-lineup-count").textContent = "登録 " + (lTeam.registeredCount || 0) + "名 / ベンチ " + (lTeam.benchCount || 0) + "名";
+          document.getElementById("out-lineup-list").innerHTML = starters.map(function (p) {
+            return '<div class="lineup-item"><span>' + dash(p.pos) + '</span><span>#' + dash(p.no) + '</span><span>' + dash(p.name) + '</span></div>';
+          }).join("");
+          setVisible("layer-lineup", true);
+        } else {
+          setVisible("layer-lineup", false);
+        }
       }
 
-      // 選手交代
-      const sub = d.sub || {};
-      if (sub.visible) {
-        const list = getPlayersArray(currentState.players, sub.team);
-        const pIn = list.find(x => x.id === sub.inId);
-        const pOut = list.find(x => x.id === sub.outId);
-        document.getElementById("out-sub-in").textContent = pIn ? `#${pIn.no} ${pIn.name} (${pIn.pos})` : "—";
-        document.getElementById("out-sub-out").textContent = pOut ? `#${pOut.no} ${pOut.name} (${pOut.pos})` : "—";
-        setVisible("layer-sub", true);
-      } else {
-        setVisible("layer-sub", false);
+      if (typeof telopRef !== "undefined" && telopRef) {
+        telopRef.on("value", function (snap) {
+          if (snap.exists()) render(snap.val());
+        });
       }
 
-      // スタメン一覧
-      const showLineupKey = d.lineupHome ? "home" : (d.lineupAway ? "away" : null);
-      if (showLineupKey) {
-        const teamInfo = t[showLineupKey];
-        const starters = getPlayersArray(currentState.players, showLineupKey).filter(p => Number(p.isStarter) === 1);
-        document.getElementById("out-lineup-team").textContent = teamInfo.name;
-        document.getElementById("out-lineup-count").textContent = `登録 ${teamInfo.registeredCount || 0}名 / ベンチ入り ${teamInfo.benchCount || 0}名`;
-        document.getElementById("out-lineup-list").innerHTML = starters.map(p => `
-          <div class="lineup-item">
-            <span class="lineup-pos">${p.pos}</span>
-            <span>#${p.no}</span>
-            <span>${p.name}</span>
-          </div>
-        `).join("");
-        setVisible("layer-lineup", true);
-      } else {
-        setVisible("layer-lineup", false);
-      }
-    }
-
-    telopRef.on("value", (snap) => {
-      const val = snap.val();
-      if (val) render(val);
-    });
-
-    setInterval(() => {
-      document.getElementById("out-mini-timer").textContent = calcTimerText(currentState.timer);
-    }, 250);
+      setInterval(function () {
+        var el = document.getElementById("out-mini-timer");
+        if (el && typeof calcTimerText === "function") {
+          el.textContent = calcTimerText(currentState.timer);
+        }
+      }, 250);
+    })();
   </script>
 </body>
 </html>
