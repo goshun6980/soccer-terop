@@ -5,27 +5,24 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>SoccerTelop Controller</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Material+Symbols+Outlined&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Material+Symbols+Outlined&family=Open+Sans:wght@600;700&display=swap" rel="stylesheet">
   <link href="css/style.css" rel="stylesheet">
 </head>
 <body class="ctrl-body">
 
-  <!-- ヘッダー -->
   <header class="ctrl-header py-2 px-3 d-flex justify-content-between align-items-center sticky-top">
     <div class="d-flex align-items-center gap-2">
-      <span class="material-symbols-outlined text-warning">sports_soccer</span>
+      <span class="material-symbols-outlined text-light">sports_soccer</span>
       <span class="fw-bold fs-5">SoccerTelop Controller</span>
     </div>
     <div class="d-flex gap-2">
-      <button class="btn btn-sm btn-outline-light" onclick="toggleBgMode()" id="btn-bg-mode">背景: 透過</button>
-      <button class="btn btn-sm btn-danger fw-bold" onclick="clearAllTelops()">
-        <span class="material-symbols-outlined">visibility_off</span> 全消去
+      <button class="btn btn-sm btn-mono-light" onclick="hideOverlayTelops()">
+        <span class="material-symbols-outlined">layers_clear</span> 字幕を隠す
       </button>
     </div>
   </header>
 
   <main class="container-fluid py-3">
-    <!-- ナビゲーションタブ -->
     <ul class="nav nav-pills mb-3 gap-2" role="tablist">
       <li class="nav-item">
         <button class="nav-link active fw-bold" data-bs-toggle="pill" data-bs-target="#tab-live">ライブ操作</button>
@@ -34,14 +31,13 @@
         <button class="nav-link fw-bold" data-bs-toggle="pill" data-bs-target="#tab-players">選手・CSV管理</button>
       </li>
       <li class="nav-item">
-        <button class="nav-link fw-bold" data-bs-toggle="pill" data-bs-target="#tab-settings">試合・天候設定</button>
+        <button class="nav-link fw-bold" data-bs-toggle="pill" data-bs-target="#tab-settings">試合・実況・天候設定</button>
       </li>
     </ul>
 
     <div class="tab-content">
-      <!-- ===== タブ1: ライブ操作 ===== -->
+      <!-- ライブ操作 -->
       <div class="tab-pane fade show active" id="tab-live">
-        <!-- タイマー・ピリオド制御 -->
         <div class="card shadow-sm mb-3">
           <div class="card-body d-flex flex-wrap align-items-center justify-content-between gap-3">
             <div class="d-flex align-items-center gap-2 flex-wrap">
@@ -54,45 +50,44 @@
                 <option value="PK">PK戦</option>
               </select>
               <button class="btn btn-success btn-lg fw-bold" onclick="timerStart()">開始</button>
-              <button class="btn btn-warning btn-lg fw-bold" onclick="timerStop()">停止</button>
+              <button class="btn btn-secondary btn-lg fw-bold" onclick="timerStop()">停止</button>
               <button class="btn btn-outline-danger btn-lg" onclick="timerReset()">リセット</button>
             </div>
             <div class="d-flex align-items-center gap-2 flex-wrap">
               <span class="fw-bold">AT:</span>
               <button class="btn btn-danger fw-bold" onclick="changeAT(1)">+1</button>
-              <span class="fs-4 fw-bold px-2" id="ctrl-at">0</span>
+              <span class="fs-4 fw-bold px-2 num-tabular" id="ctrl-at">0</span>
               <button class="btn btn-outline-secondary fw-bold" onclick="changeAT(-1)">-1</button>
               <button class="btn btn-outline-dark fw-bold telop-toggle" id="tog-at" onclick="toggleDisplay('additionalTime')">AT表示</button>
             </div>
           </div>
         </div>
 
-        <!-- スコア操作（左右チーム対照） -->
         <div class="row g-3 mb-3">
           <div class="col-md-5">
-            <div class="card shadow-sm h-100 border-2" style="border-color: var(--color-navy);">
-              <div class="card-header fw-bold text-white d-flex justify-content-between" id="left-team-header" style="background: var(--color-navy);">
+            <div class="card shadow-sm h-100 border-2 border-dark">
+              <div class="card-header fw-bold text-white d-flex justify-content-between" id="left-team-header">
                 <span id="left-team-name">HOME</span>
-                <span class="fs-4" id="left-team-score">0</span>
+                <span class="fs-4 num-tabular" id="left-team-score">0</span>
               </div>
               <div class="card-body d-flex gap-2">
-                <button class="btn btn-navy flex-grow-1 score-btn-big" onclick="changeScore('left', 1)">得点 ＋</button>
+                <button class="btn btn-mono-dark flex-grow-1 score-btn-big" onclick="changeScore('left', 1)">得点 ＋</button>
                 <button class="btn btn-outline-danger score-btn-big px-4" onclick="changeScore('left', -1)">−</button>
               </div>
             </div>
           </div>
 
           <div class="col-md-2 d-flex flex-column gap-2 justify-content-center">
-            <button class="btn btn-yellow py-2" onclick="toggleSwap()">サイドチェンジ</button>
-            <button class="btn btn-outline-dark fw-bold telop-toggle" id="tog-scoreMini" onclick="toggleDisplay('scoreMini')">右上スコア</button>
+            <button class="btn btn-mono-light py-2" onclick="toggleSwap()">サイドチェンジ</button>
+            <button class="btn btn-outline-dark fw-bold telop-toggle" id="tog-scoreMini" onclick="toggleDisplay('scoreMini')">左上スコア</button>
             <button class="btn btn-outline-dark fw-bold telop-toggle" id="tog-scoreLarge" onclick="toggleDisplay('scoreLarge')">下部スコア大</button>
           </div>
 
           <div class="col-md-5">
-            <div class="card shadow-sm h-100 border-2" style="border-color: var(--color-danger);">
-              <div class="card-header fw-bold text-white d-flex justify-content-between" id="right-team-header" style="background: var(--color-danger);">
+            <div class="card shadow-sm h-100 border-2 border-dark">
+              <div class="card-header fw-bold text-white d-flex justify-content-between" id="right-team-header">
                 <span id="right-team-name">AWAY</span>
-                <span class="fs-4" id="right-team-score">0</span>
+                <span class="fs-4 num-tabular" id="right-team-score">0</span>
               </div>
               <div class="card-body d-flex gap-2">
                 <button class="btn btn-danger flex-grow-1 score-btn-big" onclick="changeScore('right', 1)">得点 ＋</button>
@@ -102,74 +97,100 @@
           </div>
         </div>
 
-        <!-- テロップ送出ボタン群 -->
         <div class="card shadow-sm mb-3">
           <div class="card-body d-flex flex-wrap gap-2">
             <button class="btn btn-outline-dark fw-bold telop-toggle" id="tog-kickoffTitle" onclick="toggleDisplay('kickoffTitle')">キックオフタイトル</button>
-            <button class="btn btn-outline-dark fw-bold telop-toggle" id="tog-weather" onclick="toggleDisplay('weather')">天候テロップ</button>
+            <button class="btn btn-outline-dark fw-bold telop-toggle" id="tog-broadcastInfo" onclick="toggleDisplay('broadcastInfo')">解説・実況・天候</button>
             <button class="btn btn-outline-dark fw-bold telop-toggle" id="tog-lineupHome" onclick="toggleLineup('home')">HOME スタメン一覧</button>
             <button class="btn btn-outline-dark fw-bold telop-toggle" id="tog-lineupAway" onclick="toggleLineup('away')">AWAY スタメン一覧</button>
-            <button class="btn btn-outline-secondary fw-bold" onclick="hideOverlayTelops()">下部・一覧を消す</button>
           </div>
         </div>
 
-        <!-- 選手クイック送出（選択→情報表示／交代） -->
         <div class="row g-3">
           <div class="col-md-6" id="quick-players-home"></div>
           <div class="col-md-6" id="quick-players-away"></div>
         </div>
       </div>
 
-      <!-- ===== タブ2: 選手・CSV管理 ===== -->
+      <!-- 選手・CSV管理（一括入力フォーム） -->
       <div class="tab-pane fade" id="tab-players">
         <div class="card shadow-sm mb-3">
-          <div class="card-body d-flex flex-wrap gap-3 align-items-center">
-            <div>
-              <label class="form-label fw-bold mb-1">CSV一括読み込み (UTF-8)</label>
-              <input type="file" class="form-control" accept=".csv" onchange="importCSV(event)">
+          <div class="card-body">
+            <form class="row g-2 mb-3" onsubmit="submitPlayerForm(event)">
+              <div class="col-md-2">
+                <select class="form-select" id="pf-team">
+                  <option value="home">HOME</option>
+                  <option value="away">AWAY</option>
+                </select>
+              </div>
+              <div class="col-md-1"><input class="form-control" id="pf-no" placeholder="背番号" required></div>
+              <div class="col-md-1"><input class="form-control" id="pf-pos" placeholder="POS" value="MF"></div>
+              <div class="col-md-3"><input class="form-control" id="pf-name" placeholder="選手名" required></div>
+              <div class="col-md-1"><input type="number" class="form-control" id="pf-age" placeholder="年齢"></div>
+              <div class="col-md-2"><input class="form-control" id="pf-origin" placeholder="出身校・前所属"></div>
+              <div class="col-md-2"><button type="submit" class="btn btn-mono-dark w-100">一括追加</button></div>
+              <div class="col-md-2"><input class="form-control" id="pf-grade" placeholder="学年"></div>
+              <div class="col-md-2"><input type="number" class="form-control" id="pf-height" placeholder="身長(cm)"></div>
+              <div class="col-md-2"><input type="number" class="form-control" id="pf-weight" placeholder="体重(kg)"></div>
+              <div class="col-md-4"><input class="form-control" id="pf-comment" placeholder="コメント"></div>
+              <div class="col-md-2">
+                <select class="form-select" id="pf-starter">
+                  <option value="1">スタメン</option>
+                  <option value="0">ベンチ</option>
+                </select>
+              </div>
+            </form>
+
+            <div class="d-flex flex-wrap gap-3 align-items-center border-top pt-3">
+              <div>
+                <label class="form-label fw-bold mb-1">CSV一括読み込み (UTF-8)</label>
+                <input type="file" class="form-control" accept=".csv" onchange="importCSV(event)">
+              </div>
+              <button class="btn btn-mono-light mt-3" onclick="exportCSV()">CSVダウンロード</button>
             </div>
-            <button class="btn btn-navy mt-4" onclick="exportCSV()">CSVダウンロード</button>
-            <button class="btn btn-yellow mt-4" onclick="addPlayerPrompt('home')">+ HOME選手追加</button>
-            <button class="btn btn-yellow mt-4" onclick="addPlayerPrompt('away')">+ AWAY選手追加</button>
           </div>
         </div>
         <div id="manage-players-container"></div>
       </div>
 
-      <!-- ===== タブ3: 試合・天候設定 ===== -->
+      <!-- 試合・実況・天候設定 -->
       <div class="tab-pane fade" id="tab-settings">
         <div class="row g-3">
           <div class="col-md-6">
             <div class="card shadow-sm">
-              <div class="card-header fw-bold">試合・時間・チーム設定</div>
+              <div class="card-header fw-bold">試合・時間・解説/実況・チーム設定</div>
               <div class="card-body vstack gap-2">
-                <input class="form-control" id="set-title" placeholder="試合タイトル" onchange="updateField('match/title', this.value)">
-                <input class="form-control" id="set-venue" placeholder="会場名" onchange="updateField('match/venue', this.value)">
+                <input class="form-control sync-input" id="set-title" placeholder="試合タイトル" onchange="updateField('match/title', this.value)">
+                <input class="form-control sync-input" id="set-venue" placeholder="会場名" onchange="updateField('match/venue', this.value)">
                 <div class="row g-2">
                   <div class="col">
                     <label class="form-label small fw-bold">前後半(分)</label>
-                    <input type="number" class="form-control" id="set-half-min" onchange="updateField('match/halfMinutes', Number(this.value))">
+                    <input type="number" class="form-control sync-input" id="set-half-min" onchange="updateField('match/halfMinutes', Number(this.value))">
                   </div>
                   <div class="col">
                     <label class="form-label small fw-bold">延長(分)</label>
-                    <input type="number" class="form-control" id="set-et-min" onchange="updateField('match/etMinutes', Number(this.value))">
+                    <input type="number" class="form-control sync-input" id="set-et-min" onchange="updateField('match/etMinutes', Number(this.value))">
                   </div>
                 </div>
                 <hr>
+                <div class="fw-bold">解説・実況テロップ</div>
+                <input class="form-control sync-input" id="set-commentator" placeholder="解説者名" onchange="updateField('broadcast/commentator', this.value)">
+                <input class="form-control sync-input" id="set-play-by-play" placeholder="実況アナウンサー名" onchange="updateField('broadcast/playByPlay', this.value)">
+                <hr>
                 <div class="row g-2">
-                  <div class="col-8"><input class="form-control" id="set-home-name" placeholder="HOMEチーム名" onchange="updateField('teams/home/name', this.value)"></div>
-                  <div class="col-4"><input class="form-control" id="set-home-short" placeholder="略称" onchange="updateField('teams/home/shortName', this.value)"></div>
+                  <div class="col-8"><input class="form-control sync-input" id="set-home-name" placeholder="HOMEチーム名" onchange="updateField('teams/home/name', this.value)"></div>
+                  <div class="col-4"><input class="form-control sync-input" id="set-home-short" placeholder="略称" onchange="updateField('teams/home/shortName', this.value)"></div>
                   <div class="col-4"><input type="color" class="form-control form-control-color w-100" id="set-home-color" onchange="updateField('teams/home/color', this.value)"></div>
-                  <div class="col-4"><input type="number" class="form-control" id="set-home-reg" placeholder="登録数" onchange="updateField('teams/home/registeredCount', Number(this.value))"></div>
-                  <div class="col-4"><input type="number" class="form-control" id="set-home-bench" placeholder="ベンチ数" onchange="updateField('teams/home/benchCount', Number(this.value))"></div>
+                  <div class="col-4"><input type="number" class="form-control sync-input" id="set-home-reg" placeholder="登録数" onchange="updateField('teams/home/registeredCount', Number(this.value))"></div>
+                  <div class="col-4"><input type="number" class="form-control sync-input" id="set-home-bench" placeholder="ベンチ数" onchange="updateField('teams/home/benchCount', Number(this.value))"></div>
                 </div>
                 <hr>
                 <div class="row g-2">
-                  <div class="col-8"><input class="form-control" id="set-away-name" placeholder="AWAYチーム名" onchange="updateField('teams/away/name', this.value)"></div>
-                  <div class="col-4"><input class="form-control" id="set-away-short" placeholder="略称" onchange="updateField('teams/away/shortName', this.value)"></div>
+                  <div class="col-8"><input class="form-control sync-input" id="set-away-name" placeholder="AWAYチーム名" onchange="updateField('teams/away/name', this.value)"></div>
+                  <div class="col-4"><input class="form-control sync-input" id="set-away-short" placeholder="略称" onchange="updateField('teams/away/shortName', this.value)"></div>
                   <div class="col-4"><input type="color" class="form-control form-control-color w-100" id="set-away-color" onchange="updateField('teams/away/color', this.value)"></div>
-                  <div class="col-4"><input type="number" class="form-control" id="set-away-reg" placeholder="登録数" onchange="updateField('teams/away/registeredCount', Number(this.value))"></div>
-                  <div class="col-4"><input type="number" class="form-control" id="set-away-bench" placeholder="ベンチ数" onchange="updateField('teams/away/benchCount', Number(this.value))"></div>
+                  <div class="col-4"><input type="number" class="form-control sync-input" id="set-away-reg" placeholder="登録数" onchange="updateField('teams/away/registeredCount', Number(this.value))"></div>
+                  <div class="col-4"><input type="number" class="form-control sync-input" id="set-away-bench" placeholder="ベンチ数" onchange="updateField('teams/away/benchCount', Number(this.value))"></div>
                 </div>
               </div>
             </div>
@@ -183,12 +204,12 @@
                   <div class="col"><input type="number" step="0.0001" class="form-control" id="set-lat" value="35.1544" placeholder="緯度"></div>
                   <div class="col"><input type="number" step="0.0001" class="form-control" id="set-lon" value="136.9665" placeholder="経度"></div>
                 </div>
-                <button class="btn btn-navy" onclick="autoFetchWeather()">Open-Meteo APIで自動取得</button>
+                <button class="btn btn-mono-dark" onclick="autoFetchWeather()">Open-Meteo APIで自動取得</button>
                 <hr>
-                <input class="form-control" id="set-w-cond" placeholder="天気 (例: 晴れ)" onchange="updateManualWeather()">
+                <input class="form-control sync-input" id="set-w-cond" placeholder="天気 (例: 晴れ)" onchange="updateManualWeather()">
                 <div class="row g-2">
-                  <div class="col"><input type="number" step="0.1" class="form-control" id="set-w-temp" placeholder="気温(℃)" onchange="updateManualWeather()"></div>
-                  <div class="col"><input type="number" step="0.1" class="form-control" id="set-w-wind" placeholder="風速(m/s)" onchange="updateManualWeather()"></div>
+                  <div class="col"><input type="number" step="0.1" class="form-control sync-input" id="set-w-temp" placeholder="気温(℃)" onchange="updateManualWeather()"></div>
+                  <div class="col"><input type="number" step="0.1" class="form-control sync-input" id="set-w-wind" placeholder="風速(m/s)" onchange="updateManualWeather()"></div>
                 </div>
               </div>
             </div>
@@ -206,24 +227,30 @@
   <script src="js/weather.js"></script>
   <script>
     let state = DEFAULT_STATE;
+    let initialized = false;
     let selectedIn = { home: "", away: "" };
     let selectedOut = { home: "", away: "" };
 
-function updateField(path, value) {
-  console.log("SEND:", path, value);
-  telopRef.child(path).set(value)
-    .then(() => console.log("SEND OK:", path))
-    .catch((err) => console.error("SEND ERR:", err));
-}
-
+    function updateField(path, value) {
+      telopRef.child(path).set(value).catch(err => alert("送信エラー: " + err.message));
+    }
 
     telopRef.on("value", (snap) => {
       if (!snap.exists()) {
-        telopRef.set(DEFAULT_STATE);
+        if (!initialized) {
+          telopRef.set(DEFAULT_STATE).catch(() => {});
+        }
         return;
       }
-      state = snap.val();
-      renderCtrl();
+      state = Object.assign({}, DEFAULT_STATE, snap.val(), {
+        match: Object.assign({}, DEFAULT_STATE.match, snap.val().match || {}),
+        timer: Object.assign({}, DEFAULT_STATE.timer, snap.val().timer || {}),
+        weather: Object.assign({}, DEFAULT_STATE.weather, snap.val().weather || {}),
+        broadcast: Object.assign({}, DEFAULT_STATE.broadcast, snap.val().broadcast || {}),
+        display: Object.assign({}, DEFAULT_STATE.display, snap.val().display || {})
+      });
+      renderCtrl(!initialized);
+      initialized = true;
     });
 
     setInterval(() => {
@@ -265,25 +292,13 @@ function updateField(path, value) {
         lineupAway: teamKey === "away" ? !cur : false
       });
     }
-    function toggleBgMode() {
-      const next = state.display.bgMode === "green" ? "transparent" : "green";
-      updateField("display/bgMode", next);
-    }
     function hideOverlayTelops() {
       telopRef.child("display").update({
-        scoreLarge: false, kickoffTitle: false, weather: false,
+        scoreLarge: false, kickoffTitle: false, broadcastInfo: false,
         lineupHome: false, lineupAway: false,
         "playerCard/visible": false, "sub/visible": false
       });
     }
-    function clearAllTelops() {
-      telopRef.child("display").update({
-        scoreMini: false, additionalTime: false, scoreLarge: false,
-        kickoffTitle: false, weather: false, lineupHome: false, lineupAway: false,
-        "playerCard/visible": false, "sub/visible": false
-      });
-    }
-
     function showPlayerCard(team, playerId) {
       telopRef.child("display/playerCard").set({ visible: true, team, playerId });
     }
@@ -301,6 +316,7 @@ function updateField(path, value) {
       try {
         const w = await fetchOpenMeteoWeather(lat, lon);
         telopRef.child("weather").set(w);
+        renderCtrl(true);
         alert(`天候を更新しました: ${w.condition} / ${w.temp}℃ / 風${w.wind}m/s`);
       } catch (e) {
         alert(e.message);
@@ -315,15 +331,26 @@ function updateField(path, value) {
       });
     }
 
-    function addPlayerPrompt(team) {
-      const no = prompt("背番号:");
-      if (no === null) return;
-      const name = prompt("選手名:");
-      if (!name) return;
-      const pos = prompt("ポジション (GK/DF/MF/FW):", "MF") || "MF";
+    function submitPlayerForm(event) {
+      event.preventDefault();
+      const team = document.getElementById("pf-team").value;
       const list = getPlayersArray(state.players, team);
-      list.push({ id: `${team}_${Date.now()}`, no, pos, name, age: "", grade: "", height: "", weight: "", origin: "", comment: "", goals: 0, yc: 0, rc: 0, isStarter: 1 });
+      list.push({
+        id: `${team}_${Date.now()}`,
+        no: document.getElementById("pf-no").value.trim(),
+        pos: document.getElementById("pf-pos").value.trim() || "MF",
+        name: document.getElementById("pf-name").value.trim(),
+        age: document.getElementById("pf-age").value.trim(),
+        grade: document.getElementById("pf-grade").value.trim(),
+        height: document.getElementById("pf-height").value.trim(),
+        weight: document.getElementById("pf-weight").value.trim(),
+        origin: document.getElementById("pf-origin").value.trim(),
+        comment: document.getElementById("pf-comment").value.trim(),
+        goals: 0, yc: 0, rc: 0,
+        isStarter: Number(document.getElementById("pf-starter").value)
+      });
       updateField(`players/${team}`, list);
+      event.target.reset();
     }
 
     function deletePlayer(team, id) {
@@ -374,7 +401,12 @@ function updateField(path, value) {
       a.click();
     }
 
-    function renderCtrl() {
+    function setValueIfIdle(id, value) {
+      const el = document.getElementById(id);
+      if (el && document.activeElement !== el) el.value = value;
+    }
+
+    function renderCtrl(syncForms = false) {
       const m = state.match;
       const d = state.display;
       const leftKey = m.isSwapped ? "away" : "home";
@@ -382,37 +414,38 @@ function updateField(path, value) {
 
       document.getElementById("ctrl-period").value = m.period;
       document.getElementById("ctrl-at").textContent = m.additionalTime || 0;
-      document.getElementById("btn-bg-mode").textContent = `背景: ${d.bgMode === "green" ? "グリーンバック" : "透過"}`;
 
       document.getElementById("left-team-name").textContent = state.teams[leftKey].name;
-      document.getElementById("left-team-score").textContent = state.teams[leftKey].score;
+      document.getElementById("left-team-score").textContent = state.teams[leftKey].score ?? 0;
       document.getElementById("left-team-header").style.backgroundColor = state.teams[leftKey].color;
       document.getElementById("right-team-name").textContent = state.teams[rightKey].name;
-      document.getElementById("right-team-score").textContent = state.teams[rightKey].score;
+      document.getElementById("right-team-score").textContent = state.teams[rightKey].score ?? 0;
       document.getElementById("right-team-header").style.backgroundColor = state.teams[rightKey].color;
 
-      ["scoreMini", "scoreLarge", "kickoffTitle", "weather", "lineupHome", "lineupAway"].forEach(k => {
+      ["scoreMini", "scoreLarge", "kickoffTitle", "broadcastInfo", "lineupHome", "lineupAway"].forEach(k => {
         document.getElementById(`tog-${k}`).classList.toggle("active", !!d[k]);
       });
       document.getElementById("tog-at").classList.toggle("active", !!d.additionalTime);
 
-      // 設定フォーム同期
-      document.getElementById("set-title").value = m.title || "";
-      document.getElementById("set-venue").value = m.venue || "";
-      document.getElementById("set-half-min").value = m.halfMinutes || 45;
-      document.getElementById("set-et-min").value = m.etMinutes || 15;
-      ["home", "away"].forEach(t => {
-        document.getElementById(`set-${t}-name`).value = state.teams[t].name || "";
-        document.getElementById(`set-${t}-short`).value = state.teams[t].shortName || "";
-        document.getElementById(`set-${t}-color`).value = state.teams[t].color || "#223a70";
-        document.getElementById(`set-${t}-reg`).value = state.teams[t].registeredCount || 0;
-        document.getElementById(`set-${t}-bench`).value = state.teams[t].benchCount || 0;
-      });
-      document.getElementById("set-w-cond").value = state.weather.condition || "";
-      document.getElementById("set-w-temp").value = state.weather.temp ?? "";
-      document.getElementById("set-w-wind").value = state.weather.wind ?? "";
+      if (syncForms) {
+        setValueIfIdle("set-title", m.title || "");
+        setValueIfIdle("set-venue", m.venue || "");
+        setValueIfIdle("set-half-min", m.halfMinutes || 45);
+        setValueIfIdle("set-et-min", m.etMinutes || 15);
+        setValueIfIdle("set-commentator", state.broadcast.commentator || "");
+        setValueIfIdle("set-play-by-play", state.broadcast.playByPlay || "");
+        ["home", "away"].forEach(t => {
+          setValueIfIdle(`set-${t}-name`, state.teams[t].name || "");
+          setValueIfIdle(`set-${t}-short`, state.teams[t].shortName || "");
+          setValueIfIdle(`set-${t}-color`, state.teams[t].color || "#2b3038");
+          setValueIfIdle(`set-${t}-reg`, state.teams[t].registeredCount || 0);
+          setValueIfIdle(`set-${t}-bench`, state.teams[t].benchCount || 0);
+        });
+        setValueIfIdle("set-w-cond", state.weather.condition || "");
+        setValueIfIdle("set-w-temp", state.weather.temp ?? "");
+        setValueIfIdle("set-w-wind", state.weather.wind ?? "");
+      }
 
-      // クイック選手パネル
       ["home", "away"].forEach(team => {
         const list = getPlayersArray(state.players, team);
         const container = document.getElementById(`quick-players-${team}`);
@@ -420,7 +453,7 @@ function updateField(path, value) {
           <div class="card shadow-sm">
             <div class="card-header fw-bold d-flex justify-content-between align-items-center">
               <span>${state.teams[team].name} 選手操作</span>
-              <button class="btn btn-sm btn-navy" onclick="showSub('${team}')">交代テロップ送出</button>
+              <button class="btn btn-sm btn-mono-dark" onclick="showSub('${team}')">交代テロップ送出</button>
             </div>
             <div class="table-responsive" style="max-height:320px;">
               <table class="table table-sm table-hover mb-0 align-middle">
@@ -432,9 +465,9 @@ function updateField(path, value) {
                       <td>${p.no}</td>
                       <td>${p.name}</td>
                       <td class="text-nowrap">
-                        <button class="btn btn-sm btn-yellow" onclick="showPlayerCard('${team}','${p.id}')">情報</button>
-                        <button class="btn btn-sm btn-outline-success ${selectedIn[team] === p.id ? 'active' : ''}" onclick="selectedIn['${team}']='${p.id}';renderCtrl();">IN</button>
-                        <button class="btn btn-sm btn-outline-danger ${selectedOut[team] === p.id ? 'active' : ''}" onclick="selectedOut['${team}']='${p.id}';renderCtrl();">OUT</button>
+                        <button class="btn btn-sm btn-mono-light" onclick="showPlayerCard('${team}','${p.id}')">情報</button>
+                        <button class="btn btn-sm btn-outline-success ${selectedIn[team] === p.id ? 'active' : ''}" onclick="selectedIn['${team}']='${p.id}';renderCtrl(false);">IN</button>
+                        <button class="btn btn-sm btn-outline-danger ${selectedOut[team] === p.id ? 'active' : ''}" onclick="selectedOut['${team}']='${p.id}';renderCtrl(false);">OUT</button>
                       </td>
                     </tr>
                   `).join("")}
@@ -444,7 +477,6 @@ function updateField(path, value) {
           </div>`;
       });
 
-      // 管理タブ一覧
       const manageEl = document.getElementById("manage-players-container");
       manageEl.innerHTML = ["home", "away"].map(team => {
         const list = getPlayersArray(state.players, team);
