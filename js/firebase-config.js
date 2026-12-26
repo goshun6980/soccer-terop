@@ -9,6 +9,20 @@ const firebaseConfig = {
   appId: "1:713883989047:web:5cf783a774436f049bbbb2"
 };
 
-firebase.initializeApp(firebaseConfig);
-const db = firebase.database();
-const telopRef = db.ref("soccerTelop/v1");
+let telopRef = null;
+
+try {
+  if (typeof firebase !== "undefined") {
+    if (!firebase.apps.length) {
+      firebase.initializeApp(firebaseConfig);
+    }
+    const db = firebase.database();
+    telopRef = db.ref("soccer_telop/live");
+  } else {
+    console.error("Firebase SDKが読み込まれていません。");
+  }
+} catch (err) {
+  console.error("Firebase初期化エラー:", err);
+}
+
+window.telopRef = telopRef;
