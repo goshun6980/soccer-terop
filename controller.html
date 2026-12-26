@@ -150,17 +150,22 @@
   </style>
 </head>
 <body>
-  <header class="app-header">
-    <div class="d-flex align-items-center gap-2">
-      <span class="material-symbols-outlined">sports_soccer</span>
-      <span class="fw-bold">SoccerTelop Controller</span>
-      <span class="badge bg-light text-dark" id="mode-badge">判定中</span>
-    </div>
-    <button type="button" class="btn btn-light text-dark" onclick="hideAllTelops()">
-      <span class="material-symbols-outlined align-middle" style="font-size:18px;">layers_clear</span>
-      字幕を隠す
-    </button>
-  </header>
+<header class="app-header">
+  <div class="d-flex align-items-center gap-2 flex-wrap">
+    <span class="material-symbols-outlined">sports_soccer</span>
+    <span class="fw-bold">SoccerTelop Controller</span>
+<ul class="nav nav-tabs mb-3 d-flex d-lg-none" id="live-subtabs">
+  <li class="nav-item"><button type="button" class="nav-link active" data-bs-toggle="tab" data-bs-target="#sub-timer">タイマー</button></li>
+  <li class="nav-item"><button type="button" class="nav-link" data-bs-toggle="tab" data-bs-target="#sub-score">得点</button></li>
+  <li class="nav-item"><button type="button" class="nav-link" data-bs-toggle="tab" data-bs-target="#sub-telop">テロップ操作</button></li>
+</ul>
+
+  </div>
+  <button type="button" class="btn btn-light text-dark" onclick="hideAllTelops()">
+    <span class="material-symbols-outlined align-middle" style="font-size:18px;">layers_clear</span>
+    字幕を隠す
+  </button>
+</header>
 
   <main class="container-fluid py-3">
     <div id="alert-box"></div>
@@ -184,26 +189,40 @@
         <div class="live-layout">
           <!-- 左側（デスクトップ）: タイマー + 得点 -->
           <div class="vstack gap-3">
-            <section class="panel-card tab-pane fade show active" id="sub-timer">
-              <div class="panel-head">タイマー</div>
-              <div class="p-3 vstack gap-3">
-                <div class="timer-readout" id="ctrl-timer">00:00</div>
-                <div class="timer-main-grid">
-                  <button type="button" class="btn btn-success timer-btn-lg" onclick="timerStart()">開始</button>
-                  <button type="button" class="btn btn-secondary timer-btn-lg" onclick="timerStop()">終了</button>
-                </div>
-                <div class="timer-sub-grid">
-                  <button type="button" class="btn btn-outline-dark btn-sm" id="btn-period-toggle" onclick="cyclePeriod()">前半/後半</button>
-                  <button type="button" class="btn btn-outline-danger btn-sm" onclick="timerReset()">リセット</button>
-                  <button type="button" class="btn btn-outline-primary btn-sm" onclick="toggleSwap()">攻守交代</button>
-                  <button type="button" class="btn btn-outline-dark btn-sm" onclick="changeAT(1)">AT +1</button>
-                  <button type="button" class="btn btn-outline-dark btn-sm" onclick="changeAT(-1)">AT -1</button>
-                  <button type="button" class="btn btn-outline-dark btn-sm" id="btn-at-toggle" onclick="toggleDisplay('additionalTime')">AT表示</button>
-                </div>
-              </div>
-            </section>
+            <!-- (3) タイマーセクション：AT表示、一時停止、期間ドロップダウン、攻守交代フラッシュ -->
+<section class="panel-card" id="sub-timer">
+  <div class="panel-head d-flex justify-content-between align-items-center">
+    <span>タイマー</span>
+    <span class="badge bg-dark" id="ctrl-at-badge">AT +0分</span>
+  </div>
+  <div class="p-3 vstack gap-3">
+    <div class="timer-readout" id="ctrl-timer">00:00</div>
+    <div class="timer-main-grid">
+      <button type="button" class="btn btn-success timer-btn-lg" onclick="timerStart()">開始</button>
+      <button type="button" class="btn btn-secondary timer-btn-lg" onclick="timerStop()">一時停止</button>
+    </div>
+    <div class="timer-sub-grid">
+      <div class="dropdown">
+        <button type="button" class="btn btn-outline-dark btn-sm dropdown-toggle w-100" id="btn-period-toggle" data-bs-toggle="dropdown" aria-expanded="false">期間: 1H</button>
+        <ul class="dropdown-menu">
+          <li><button type="button" class="dropdown-item" onclick="selectPeriod('1H')">前半 (1H)</button></li>
+          <li><button type="button" class="dropdown-item" onclick="selectPeriod('2H')">後半 (2H)</button></li>
+          <li><button type="button" class="dropdown-item" onclick="selectPeriod('ET1')">延長前半 (ET1)</button></li>
+          <li><button type="button" class="dropdown-item" onclick="selectPeriod('ET2')">延長後半 (ET2)</button></li>
+          <li><button type="button" class="dropdown-item" onclick="selectPeriod('PK')">PK戦 (PK)</button></li>
+        </ul>
+      </div>
+      <button type="button" class="btn btn-outline-danger btn-sm" onclick="timerReset()">リセット</button>
+      <button type="button" class="btn btn-outline-primary btn-sm" id="btn-swap-flash" onclick="toggleSwap()">攻守交代</button>
+      <button type="button" class="btn btn-outline-dark btn-sm" onclick="changeAT(1)">AT +1</button>
+      <button type="button" class="btn btn-outline-dark btn-sm" onclick="changeAT(-1)">AT -1</button>
+      <button type="button" class="btn btn-outline-dark btn-sm" id="btn-at-toggle" onclick="toggleDisplay('additionalTime')">AT表示</button>
+    </div>
+  </div>
+</section>
 
-            <section class="panel-card tab-pane fade show active" id="sub-score">
+
+            <section class="panel-card" id="sub-score">
               <div class="panel-head">得点</div>
               <div class="p-3 vstack gap-3">
                 <div class="row g-2">
@@ -1289,6 +1308,48 @@
           isManual: true
         });
       };
+
+      /* (5) JSパッチ：期間選択・攻守交代フラッシュ・下部スコアへの得点者/得点時間記録（GOALトースト廃止） */
+window.selectPeriod = function (periodKey) {
+  updateField("match/period", periodKey);
+};
+
+window.toggleSwap = function () {
+  var btn = document.getElementById("btn-swap-flash");
+  if (btn) {
+    btn.classList.add("is-flashing");
+    setTimeout(function () { btn.classList.remove("is-flashing"); }, 220);
+  }
+  updateField("match/isSwapped", !state.match.isSwapped);
+};
+
+window.changeScore = function (side, delta) {
+  var swapped = !!state.match.isSwapped;
+  var teamKey = (side === "left") ? (swapped ? "away" : "home") : (swapped ? "home" : "away");
+  var next = Math.max(0, (state.teams[teamKey].score || 0) + delta);
+  updateField("teams/" + teamKey + "/score", next);
+
+  if (delta > 0 && document.getElementById("scorer-toggle").checked) {
+    var pid = document.getElementById("scorer-player").value;
+    var list = (typeof getPlayersArray === "function") ? getPlayersArray(state.players, teamKey) : [];
+    var found = list.find(function (p) { return p.id === pid; });
+    var scorerName = found ? ("#" + found.no + " " + found.name) : "---";
+    var sec = (typeof calcTimerSeconds === "function") ? calcTimerSeconds(state.timer) : 0;
+    var minuteMark = Math.floor(sec / 60) + "'";
+    var existing = Array.isArray(state.match && state.match.goalEvents && state.match.goalEvents[teamKey])
+      ? state.match.goalEvents[teamKey].slice()
+      : [];
+    existing.push({ scorer: scorerName, time: minuteMark });
+    updateField("match/goalEvents/" + teamKey, existing);
+  }
+};
+
+/* (6) render() 内：AT表示バッジ・期間ラベル・上部タブの視認性同期 */
+var atVal = m.additionalTime || 0;
+var atBadge = document.getElementById("ctrl-at-badge");
+if (atBadge) atBadge.textContent = "AT +" + atVal + "分";
+var periodBtn = document.getElementById("btn-period-toggle");
+if (periodBtn) periodBtn.textContent = "期間: " + (m.period || "1H");
 
       function render() {
         var m = state.match || {};
