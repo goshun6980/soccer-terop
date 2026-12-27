@@ -496,6 +496,7 @@
   <script>
     let currentState = JSON.parse(JSON.stringify(DEFAULT_STATE));
     let editingPlayer = null; // { team, id }
+    const lastScorerSelection = { home: "", away: "" };
     const playerModal = new bootstrap.Modal(document.getElementById("playerModal"));
 
     function updateLayoutMode() {
@@ -632,8 +633,10 @@
 
       const homePlayers = getPlayersArray((s.players || {}).home);
       const awayPlayers = getPlayersArray((s.players || {}).away);
-      fillPlayerSelect("selScorerHome", homePlayers, "");
-      fillPlayerSelect("selScorerAway", awayPlayers, "");
+      const currentScorerHome = document.getElementById("selScorerHome").value || lastScorerSelection.home;
+      const currentScorerAway = document.getElementById("selScorerAway").value || lastScorerSelection.away;
+      fillPlayerSelect("selScorerHome", homePlayers, currentScorerHome);
+      fillPlayerSelect("selScorerAway", awayPlayers, currentScorerAway);
       fillPlayerSelect("selPlayerCardHome", homePlayers, sel.playerCardHomeId || (sel.playerCardTeam === "home" ? sel.playerCardId : ""));
       fillPlayerSelect("selPlayerCardAway", awayPlayers, sel.playerCardAwayId || (sel.playerCardTeam === "away" ? sel.playerCardId : ""));
       fillPlayerSelect("selSubHomeIn", homePlayers, sel.subHomeIn);
@@ -746,24 +749,12 @@
       document.getElementById("selScorerAway").classList.toggle("d-none", !e.target.checked);
     });
 
-       // 得点者選択の直前値を保持
-    const lastScorerSelection = { home: "", away: "" };
-
     document.getElementById("selScorerHome").addEventListener("change", (e) => {
       lastScorerSelection.home = e.target.value;
     });
     document.getElementById("selScorerAway").addEventListener("change", (e) => {
       lastScorerSelection.away = e.target.value;
     });
-
-    // renderController 内を以下に差し替え
-      const homePlayers = getPlayersArray((s.players || {}).home);
-      const awayPlayers = getPlayersArray((s.players || {}).away);
-      const currentScorerHome = document.getElementById("selScorerHome").value || lastScorerSelection.home;
-      const currentScorerAway = document.getElementById("selScorerAway").value || lastScorerSelection.away;
-      fillPlayerSelect("selScorerHome", homePlayers, currentScorerHome);
-      fillPlayerSelect("selScorerAway", awayPlayers, currentScorerAway);
-
 
     // addGoal 内は score 更新の前に得点者名を確定させる
     async function addGoal(team) {
@@ -790,7 +781,6 @@
         timestamp: Date.now()
       });
     }
-
 
     function minusGoal(team) {
       const key = team === "home" ? "scoreHome" : "scoreAway";
