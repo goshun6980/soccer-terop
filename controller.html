@@ -746,21 +746,48 @@
       document.getElementById("selScorerAway").classList.toggle("d-none", !e.target.checked);
     });
 
+       // 得点者選択の直前値を保持
+    const lastScorerSelection = { home: "", away: "" };
+
+    document.getElementById("selScorerHome").addEventListener("change", (e) => {
+      lastScorerSelection.home = e.target.value;
+    });
+    document.getElementById("selScorerAway").addEventListener("change", (e) => {
+      lastScorerSelection.away = e.target.value;
+    });
+
+    // renderController 内を以下に差し替え
+    const currentScorerHome = document.getElementById("selScorerHome").value || lastScorerSelection.home;
+    const currentScorerAway = document.getElementById("selScorerAway").value || lastScorerSelection.away;
+    fillPlayerSelect("selScorerHome", homePlayers, currentScorerHome);
+    fillPlayerSelect("selScorerAway", awayPlayers, currentScorerAway);
+
+    // addGoal 内は score 更新の前に得点者名を確定させる
     async function addGoal(team) {
       const key = team === "home" ? "scoreHome" : "scoreAway";
       const cur = Number((currentState.match || {})[key]) || 0;
-      await updateField(`match/${key}`, cur + 1);
+
+      const selectEl = document.getElementById(team === "home" ? "selScorerHome" : "selScorerAway");
+      const selId = selectEl.value || lastScorerSelection[team];
 
       let playerName = "---";
-      if (document.getElementById("chkSelectScorer").checked) {
-        const selId = document.getElementById(team === "home" ? "selScorerHome" : "selScorerAway").value;
-        const found = getPlayersArray((currentState.players || {})[team]).find((p) => String(p.id) === String(selId));
+      if (document.getElementById("chkSelectScorer").checked && selId) {
+        const found = getPlayersArray((currentState.players || {})[team])
+          .find((p) => String(p.id) === String(selId));
         if (found) playerName = found.name;
       }
+
+      await updateField(`match/${key}`, cur + 1);
+
       const evId = `g_${Date.now()}`;
       const min = Math.floor(calcTimerSeconds(currentState.timer) / 60);
-      await updateField(`match/goalEvents/${team}/${evId}`, { playerName, time: `${min}'`, timestamp: Date.now() });
+      await updateField(`match/goalEvents/${team}/${evId}`, {
+        playerName,
+        time: `${min}'`,
+        timestamp: Date.now()
+      });
     }
+
 
     function minusGoal(team) {
       const key = team === "home" ? "scoreHome" : "scoreAway";
