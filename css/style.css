@@ -689,3 +689,96 @@ body.output-body.transparent {
   padding: 12px 28px;
   font-size: 20px;
 }
+
+/* === PATCH css/style.css === */
+.telop-group-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.75rem;
+}
+
+.telop-group-box {
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  padding: 0.65rem;
+  background: #fafafa;
+}
+
+.telop-group-title {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--color-kon);
+  margin-bottom: 0.5rem;
+  border-bottom: 1px solid var(--color-border);
+  padding-bottom: 0.25rem;
+}
+
+.telop-group-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.telop-group-buttons .btn-telop {
+  flex: 1 1 100px;
+}
+
+/* 右下: 解説・実況・天候 */
+.broadcast-top-right {
+  top: auto;
+  bottom: 40px;
+  right: 48px;
+  width: 420px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+}
+
+/* POS 5文字対応 */
+.lu-pos {
+  width: 92px;
+  font-size: 16px;
+  font-weight: 700;
+  text-align: center;
+  background: rgba(255, 255, 255, 0.90);
+  color: #000000;
+  padding: 2px 4px;
+  white-space: nowrap;
+}
+
+/* 選手交代 IN/OUT 入れ替わりアニメーション */
+.sub-stack {
+  position: relative;
+  height: 128px;
+}
+
+.sub-stack .sub-row {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 64px;
+  transition: transform 0.5s ease, opacity 0.5s ease;
+}
+
+.sub-stack .sub-row.in-row {
+  transform: translateY(64px);
+  z-index: 2;
+}
+
+.sub-stack .sub-row.out-row {
+  transform: translateY(0px);
+  z-index: 1;
+}
+
+.sub-card.sub-anim-swapped .sub-stack .sub-row.in-row {
+  transform: translateY(0px);
+  z-index: 3;
+}
+
+.sub-card.sub-anim-swapped .sub-stack .sub-row.out-row {
+  transform: translateY(64px);
+  z-index: 1;
+}
+
+.sub-card.sub-anim-fading .sub-stack .sub-row {
+  opacity: 0;
+}
+
