@@ -1,85 +1,139 @@
+/**
+ * 共通状態定義・期間ラベル・タイムスタンプ基準タイマー算出
+ */
+const PERIOD_LABELS = {
+  PRE: "試合前",
+  H1: "前半",
+  HT: "HT",
+  H2: "後半",
+  ET1: "延前",
+  ET2: "延後",
+  PK: "PK",
+  FT: "終了"
+};
+
 const DEFAULT_STATE = {
   match: {
-    title: "サッカー生中継 試合タイトル",
-    venue: "会場未設定",
-    period: "1H",
-    halfMinutes: 45,
-    etMinutes: 15,
-    additionalTime: 0,
-    isSwapped: false
-  },
-  timer: {
-    isRunning: false,
-    startTimestamp: 0,
-    elapsedSec: 0
-  },
-  weather: {
-    condition: "晴れ",
-    temp: 20.0,
-    wind: 1.5,
-    updatedAt: "--:--",
-    isManual: false
-  },
-  broadcast: {
+    tournament: "",
+    matchTitle: "",
+    venue: "",
+    kickoffDate: "",
     commentator: "",
-    playByPlay: ""
+    analyst: "",
+    halfMinutes: 45,
+    extraMinutes: 20,
+    period: "H1",
+    swapped: false,
+    scoreHome: 0,
+    scoreAway: 0,
+    goalEvents: {
+      home: {},
+      away: {}
+    }
   },
   teams: {
     home: {
-      name: "HOME チーム",
-      shortName: "HOM",
-      color: "#2b3038",
-      score: 0,
-      registeredCount: 25,
-      benchCount: 18
+      name: "",
+      shortName: "",
+      color: "#223a70",
+      coach: ""
     },
     away: {
-      name: "AWAY チーム",
-      shortName: "AWY",
-      color: "#c92a2a",
-      score: 0,
-      registeredCount: 22,
-      benchCount: 18
+      name: "",
+      shortName: "",
+      color: "#6b7280",
+      coach: ""
     }
   },
-  players: {
-    home: [],
-    away: []
+  timer: {
+    running: false,
+    startTimestamp: 0,
+    baseSeconds: 0,
+    addedTime: 0,
+    showAddedTime: false
+  },
+  weather: {
+    mode: "auto", // auto | manual
+    latitude: 35.158,
+    longitude: 136.968,
+    locationName: "名古屋市千種区",
+    autoText: "---",
+    autoTemp: "",
+    autoWind: "",
+    manualText: "",
+    updatedAt: 0
   },
   display: {
-    scoreMini: true,
-    additionalTime: false,
-    scoreLarge: false,
+    topScore: false,
+    lowerScore: false,
     kickoffTitle: false,
     broadcastInfo: false,
     lineupHome: false,
     lineupAway: false,
-    playerCard: { visible: false, team: "home", playerId: "" },
-    sub: { visible: false, team: "home", inId: "", outId: "" }
+    subHome: false,
+    subAway: false,
+    playerCard: false
+  },
+  selection: {
+    playerCardTeam: "home",
+    playerCardId: "",
+    subHomeIn: "",
+    subHomeOut: "",
+    subAwayIn: "",
+    subAwayOut: ""
+  },
+  players: {
+    home: {},
+    away: {}
   }
 };
 
-const PERIOD_LABELS = {
-  "1H": "前半",
-  "2H": "後半",
-  "ET1": "延長前半",
-  "ET2": "延長後半",
-  "PK": "PK戦"
-};
+/**
+ * タイムスタンプ差分から現在の経過秒数を算出
+ */
+function calcTimerSeconds(timer) {
+  if (!timer) return 0;
+  const base = Number(timer.baseSeconds) || 0;
+  if (timer.running && timer.startTimestamp) {
+    const elapsed = Math.floor((Date.now() - Number(timer.startTimestamp)) / 1000);
+    return Math.max(0, base + elapsed);
+  }
+  return Math.max(0, base);
+}
 
+/**
+ * 秒数を MM:SS 形式のテキストに整形
+ */
 function calcTimerText(timer) {
-  let totalSec = timer?.elapsedSec || 0;
-  if (timer?.isRunning && timer?.startTimestamp) {
-    totalSec += Math.floor((Date.now() - timer.startTimestamp) / 1000);
-  }
-  if (totalSec < 0) totalSec = 0;
-  const mm = String(Math.floor(totalSec / 60)).padStart(2, "0");
-  const ss = String(totalSec % 60).padStart(2, "0");
-  return `${mm}:${ss}`;
+  const totalSec = calcTimerSeconds(timer);
+  const mins = Math.floor(totalSec / 60);
+  const secs = totalSec % 60;
+  return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
 }
 
-function getPlayersArray(playersObj, teamKey) {
-  const raw = playersObj?.[teamKey];
-  if (!raw) return [];
-  return Array.isArray(raw) ? raw.filter(Boolean) : Object.values(raw);
+/**
+ * 選手オブジェクト/配列をソート済み配列に変換
+ */
+function getPlayersArray(playersNode) {
+  if (!playersNode) return [];
+  const arr = Array.isArray(playersNode)
+    ? playersNode.filter(Boolean)
+    : Object.keys(playersNode).map((k) => ({ id: k, ...playersNode[k] }));
+  return arr.sort((a, b) => (Number(a.number) || 999) - (Number(b.number) || 999));
 }
+
+/**
+ * 空文字・null・undefined を "---" に変換
+ */
+function safeText(val) {
+  if (val === null || val === undefined) return "---";
+  const s = String(val).trim();
+  return s === "" ? "---" : s;
+}
+
+window.PERIOD_LABELS = PERIOD_LABELS;
+window.DEFAULT_STATE = DEFAULT_STATE;
+window.calcTimerSeconds = calcTimerSeconds;
+window.calcTimerText = calcTimerText;
+window.getPlayersArray = getPlayersArray;
+window.safeText = safeText;
