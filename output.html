@@ -97,41 +97,45 @@
       </div>
     </div>
 
-    <!-- 6. 選手交代 (HOME) -->
+<!-- === PATCH output.html (選手交代カード部分) === -->
     <div id="ovSubHome" class="overlay-item sub-card">
       <div class="sub-header">
         <span>選手交代</span>
         <span id="subHomeTeam">---</span>
       </div>
-      <div class="sub-row in-row">
-        <span class="sub-badge">IN</span>
-        <span id="subHomeInNum" class="tabular-nums">---</span>
-        <span id="subHomeInName">---</span>
-      </div>
-      <div class="sub-row out-row">
-        <span class="sub-badge">OUT</span>
-        <span id="subHomeOutNum" class="tabular-nums">---</span>
-        <span id="subHomeOutName">---</span>
+      <div class="sub-stack">
+        <div class="sub-row in-row">
+          <span class="sub-badge">IN</span>
+          <span id="subHomeInNum" class="tabular-nums">---</span>
+          <span id="subHomeInName">---</span>
+        </div>
+        <div class="sub-row out-row">
+          <span class="sub-badge">OUT</span>
+          <span id="subHomeOutNum" class="tabular-nums">---</span>
+          <span id="subHomeOutName">---</span>
+        </div>
       </div>
     </div>
 
-    <!-- 7. 選手交代 (AWAY) -->
     <div id="ovSubAway" class="overlay-item sub-card">
       <div class="sub-header">
         <span>選手交代</span>
         <span id="subAwayTeam">---</span>
       </div>
-      <div class="sub-row in-row">
-        <span class="sub-badge">IN</span>
-        <span id="subAwayInNum" class="tabular-nums">---</span>
-        <span id="subAwayInName">---</span>
-      </div>
-      <div class="sub-row out-row">
-        <span class="sub-badge">OUT</span>
-        <span id="subAwayOutNum" class="tabular-nums">---</span>
-        <span id="subAwayOutName">---</span>
+      <div class="sub-stack">
+        <div class="sub-row in-row">
+          <span class="sub-badge">IN</span>
+          <span id="subAwayInNum" class="tabular-nums">---</span>
+          <span id="subAwayInName">---</span>
+        </div>
+        <div class="sub-row out-row">
+          <span class="sub-badge">OUT</span>
+          <span id="subAwayOutNum" class="tabular-nums">---</span>
+          <span id="subAwayOutName">---</span>
+        </div>
       </div>
     </div>
+
 
     <!-- 8. HOME スタメン一覧 -->
     <div id="ovLineupHome" class="overlay-item lineup-panel">
@@ -324,6 +328,8 @@
       setVisible("ovSubAway", d.subAway);
       setVisible("ovLineupHome", d.lineupHome);
       setVisible("ovLineupAway", d.lineupAway);
+      triggerSubAnimation("ovSubHome", "subHome", Boolean(d.subHome));
+    triggerSubAnimation("ovSubAway", "subAway", Boolean(d.subAway));
     }
 
     // 250msローカルタイマー描画
