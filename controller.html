@@ -141,54 +141,64 @@
           </div>
 
           <!-- 右カラム: テロップ操作ボタン -->
+         <!-- === PATCH controller.html (テロップ操作セクション) === -->
           <section class="controller-card">
             <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
               <h2 class="h6 fw-bold mb-0 d-flex align-items-center gap-1">
                 <span class="material-symbols-outlined text-kon">subtitles</span>
                 <span>テロップ操作</span>
               </h2>
-              <div class="d-flex align-items-center gap-2 small">
-                <label for="telopSizeRange" class="fw-bold text-secondary mb-0">ボタン高さ</label>
-                <input id="telopSizeRange" type="range" min="100" max="150" value="100" class="form-range" style="width:110px;">
-                <span id="telopSizeVal" class="tabular-nums fw-bold">100px</span>
-              </div>
             </div>
 
-            <div class="telop-grid">
-              <button class="btn-telop" data-display-key="topScore" type="button">
-                <span>左上スコア</span>
-                <span class="telop-state">非表示</span>
-              </button>
-              <button class="btn-telop" data-display-key="lowerScore" type="button">
-                <span>下部スコア</span>
-                <span class="telop-state">非表示</span>
-              </button>
-              <button class="btn-telop" data-display-key="kickoffTitle" type="button">
-                <span>キックオフタイトル</span>
-                <span class="telop-state">非表示</span>
-              </button>
-              <button class="btn-telop" data-display-key="broadcastInfo" type="button">
-                <span>解説・実況・天候</span>
-                <span class="telop-state">非表示</span>
-              </button>
-              <button class="btn-telop" data-display-key="lineupHome" type="button">
-                <span>HOMEスタメン</span>
-                <span class="telop-state">非表示</span>
-              </button>
-              <button class="btn-telop" data-display-key="lineupAway" type="button">
-                <span>AWAYスタメン</span>
-                <span class="telop-state">非表示</span>
-              </button>
-              <button class="btn-telop" data-display-key="subHome" type="button">
-                <span>HOME選手交代</span>
-                <span class="telop-state">非表示</span>
-              </button>
-              <button class="btn-telop" data-display-key="subAway" type="button">
-                <span>AWAY選手交代</span>
-                <span class="telop-state">非表示</span>
-              </button>
+            <div class="telop-group-grid">
+              <div class="telop-group-box">
+                <div class="telop-group-title">左上スコア</div>
+                <div class="telop-group-buttons">
+                  <button class="btn-telop" data-display-key="topScore" type="button"><span>左上スコア</span><span class="telop-state">非表示</span></button>
+                </div>
+              </div>
+              <div class="telop-group-box">
+                <div class="telop-group-title">下部スコア</div>
+                <div class="telop-group-buttons">
+                  <button class="btn-telop" data-display-key="lowerScore" type="button"><span>下部スコア</span><span class="telop-state">非表示</span></button>
+                </div>
+              </div>
+              <div class="telop-group-box">
+                <div class="telop-group-title">タイトル</div>
+                <div class="telop-group-buttons">
+                  <button class="btn-telop" data-display-key="kickoffTitle" type="button"><span>タイトル</span><span class="telop-state">非表示</span></button>
+                </div>
+              </div>
+              <div class="telop-group-box">
+                <div class="telop-group-title">解説・実況・天候</div>
+                <div class="telop-group-buttons">
+                  <button class="btn-telop" data-display-key="broadcastInfo" type="button"><span>解説・実況・天候</span><span class="telop-state">非表示</span></button>
+                </div>
+              </div>
+              <div class="telop-group-box">
+                <div class="telop-group-title">スタメン表示</div>
+                <div class="telop-group-buttons">
+                  <button class="btn-telop" data-display-key="lineupHome" type="button"><span>HOME</span><span class="telop-state">非表示</span></button>
+                  <button class="btn-telop" data-display-key="lineupAway" type="button"><span>AWAY</span><span class="telop-state">非表示</span></button>
+                </div>
+              </div>
+              <div class="telop-group-box">
+                <div class="telop-group-title">選手表示</div>
+                <div class="telop-group-buttons">
+                  <button class="btn-telop" data-display-key="playerCard" type="button"><span>HOME</span><span class="telop-state" data-pc-team="home">非表示</span></button>
+                  <button class="btn-telop" data-display-key="playerCard" type="button"><span>AWAY</span><span class="telop-state" data-pc-team="away">非表示</span></button>
+                </div>
+              </div>
+              <div class="telop-group-box">
+                <div class="telop-group-title">選手交代</div>
+                <div class="telop-group-buttons">
+                  <button class="btn-telop" data-display-key="subHome" type="button"><span>HOME</span><span class="telop-state">非表示</span></button>
+                  <button class="btn-telop" data-display-key="subAway" type="button"><span>AWAY</span><span class="telop-state">非表示</span></button>
+                </div>
+              </div>
             </div>
           </section>
+
 
         </div>
       </div>
@@ -947,6 +957,133 @@
         manualText: document.getElementById("setWeatherManual").value.trim()
       });
     });
+
+    /* === PATCH controller.html (<script> 内) === */
+    let editingPlayer = null; // { team, id }
+
+    // 選手モーダルのPOSを5文字程度対応のテキスト入力に変更（必要に応じてHTML側もtext化）
+    function renderPlayersTable(tbodyId, side, players) {
+      const tbody = document.getElementById(tbodyId);
+      tbody.innerHTML = "";
+      players.forEach((p) => {
+        const tr = document.createElement("tr");
+        const roleLabel = p.role === "starter" ? "スタメン" : "ベンチ";
+        tr.innerHTML = `
+          <td class="tabular-nums text-center">${safeText(p.number)}</td>
+          <td class="text-center">${safeText(p.position)}</td>
+          <td>${safeText(p.name)}</td>
+          <td class="text-center">${roleLabel}</td>
+          <td class="text-center text-nowrap">
+            <button class="btn btn-outline-dark btn-sm py-0 px-1 me-1" data-edit-team="${side}" data-edit-id="${p.id}" type="button" title="編集">
+              <span class="material-symbols-outlined fs-6">edit</span>
+            </button>
+            <button class="btn btn-outline-danger btn-sm py-0 px-1" data-del-team="${side}" data-del-id="${p.id}" type="button" title="削除">
+              <span class="material-symbols-outlined fs-6">delete</span>
+            </button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+      tbody.querySelectorAll("[data-edit-id]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const team = btn.dataset.editTeam;
+          const id = btn.dataset.editId;
+          const p = getPlayersArray((currentState.players || {})[team]).find((x) => String(x.id) === String(id));
+          if (!p) return;
+          editingPlayer = { team, id };
+          document.getElementById("modalTeam").value = team;
+          document.getElementById("modalRole").value = p.role === "bench" ? "bench" : "starter";
+          document.getElementById("modalNumber").value = p.number || "";
+          document.getElementById("modalPos").value = p.position || "";
+          document.getElementById("modalName").value = p.name || "";
+          document.getElementById("modalNote").value = p.note || "";
+          playerModal.show();
+        });
+      });
+      tbody.querySelectorAll("[data-del-id]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          updateField(`players/${btn.dataset.delTeam}/${btn.dataset.delId}`, null);
+        });
+      });
+    }
+
+    document.getElementById("btnOpenAddPlayer").addEventListener("click", () => {
+      editingPlayer = null;
+      document.getElementById("modalNumber").value = "";
+      document.getElementById("modalPos").value = "";
+      document.getElementById("modalName").value = "";
+      document.getElementById("modalNote").value = "";
+      playerModal.show();
+    });
+
+    document.getElementById("btnModalSavePlayer").addEventListener("click", async () => {
+      const team = document.getElementById("modalTeam").value;
+      const role = document.getElementById("modalRole").value;
+      const number = Number(document.getElementById("modalNumber").value);
+      const position = document.getElementById("modalPos").value.trim().slice(0, 6);
+      const name = document.getElementById("modalName").value.trim();
+      const note = document.getElementById("modalNote").value.trim();
+      if (!name) return alert("選手名を入力してください。");
+      const id = editingPlayer ? editingPlayer.id : `p_${Date.now()}`;
+      if (editingPlayer && editingPlayer.team !== team) {
+        await updateField(`players/${editingPlayer.team}/${editingPlayer.id}`, null);
+      }
+      await updateField(`players/${team}/${id}`, { id, number: number || 0, position, name, role, note });
+      editingPlayer = null;
+      playerModal.hide();
+    });
+
+    // 得点記録（GOALではなく得点者名）
+    async function addGoal(team) {
+      const key = team === "home" ? "scoreHome" : "scoreAway";
+      const cur = Number((currentState.match || {})[key]) || 0;
+      await updateField(`match/${key}`, cur + 1);
+
+      let playerName = "---";
+      if (document.getElementById("chkSelectScorer").checked) {
+        const selId = document.getElementById(team === "home" ? "selScorerHome" : "selScorerAway").value;
+        const found = getPlayersArray((currentState.players || {})[team]).find((p) => String(p.id) === String(selId));
+        if (found) playerName = found.name;
+      }
+      const evId = `g_${Date.now()}`;
+      const min = Math.floor(calcTimerSeconds(currentState.timer) / 60);
+      await updateField(`match/goalEvents/${team}/${evId}`, { playerName, time: `${min}'`, timestamp: Date.now() });
+    }
+
+    // 交代テロップ表示時にスタメン⇄ベンチ入替
+    async function swapStarterBenchOnSub(team, nextVisible) {
+      if (!nextVisible) return;
+      const sel = currentState.selection || {};
+      const inId = team === "home" ? sel.subHomeIn : sel.subAwayIn;
+      const outId = team === "home" ? sel.subHomeOut : sel.subAwayOut;
+      const playersNode = (currentState.players || {})[team] || {};
+      if (inId && playersNode[inId]) {
+        await updateField(`players/${team}/${inId}/role`, "starter");
+      }
+      if (outId && playersNode[outId]) {
+        await updateField(`players/${team}/${outId}/role`, "bench");
+      }
+    }
+
+    document.querySelectorAll("[data-display-key]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const key = btn.dataset.displayKey;
+        const pcTeam = btn.querySelector("[data-pc-team]")?.dataset.pcTeam;
+        if (key === "playerCard" && pcTeam) {
+          await updateField("selection/playerCardTeam", pcTeam);
+          const curTeam = (currentState.selection || {}).playerCardTeam;
+          const curVis = Boolean((currentState.display || {}).playerCard);
+          const nextVis = curTeam === pcTeam ? !curVis : true;
+          await updateField("display/playerCard", nextVis);
+          return;
+        }
+        const nextVis = !Boolean((currentState.display || {})[key]);
+        if (key === "subHome") await swapStarterBenchOnSub("home", nextVis);
+        if (key === "subAway") await swapStarterBenchOnSub("away", nextVis);
+        await updateField(`display/${key}`, nextVis);
+      });
+    });
+
   </script>
 </body>
 </html>
