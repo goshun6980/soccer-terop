@@ -140,8 +140,7 @@
 
           </div>
 
-          <!-- 右カラム: テロップ操作ボタン -->
-         <!-- === PATCH controller.html (テロップ操作セクション) === -->
+          <!-- 右カラム: テロップ操作ボタン（グルーピング） -->
           <section class="controller-card">
             <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
               <h2 class="h6 fw-bold mb-0 d-flex align-items-center gap-1">
@@ -185,8 +184,8 @@
               <div class="telop-group-box">
                 <div class="telop-group-title">選手表示</div>
                 <div class="telop-group-buttons">
-                  <button class="btn-telop" data-display-key="playerCard" type="button"><span>HOME</span><span class="telop-state" data-pc-team="home">非表示</span></button>
-                  <button class="btn-telop" data-display-key="playerCard" type="button"><span>AWAY</span><span class="telop-state" data-pc-team="away">非表示</span></button>
+                  <button class="btn-telop" data-display-key="playerCard" data-pc-team="home" type="button"><span>HOME</span><span class="telop-state">非表示</span></button>
+                  <button class="btn-telop" data-display-key="playerCard" data-pc-team="away" type="button"><span>AWAY</span><span class="telop-state">非表示</span></button>
                 </div>
               </div>
               <div class="telop-group-box">
@@ -198,7 +197,6 @@
               </div>
             </div>
           </section>
-
 
         </div>
       </div>
@@ -228,6 +226,22 @@
           </div>
 
           <div id="csvErrorBox" class="alert alert-warning d-none small mb-3" role="alert"></div>
+
+          <!-- 選手表示（チーム別選択） -->
+          <div class="row g-3 mb-3">
+            <div class="col-12 col-md-6">
+              <div class="border rounded p-3 bg-light">
+                <div class="fw-bold small mb-2">HOME 選手表示の対象選択</div>
+                <select id="selPlayerCardHome" class="form-select form-select-sm border-dark"></select>
+              </div>
+            </div>
+            <div class="col-12 col-md-6">
+              <div class="border rounded p-3 bg-light">
+                <div class="fw-bold small mb-2">AWAY 選手表示の対象選択</div>
+                <select id="selPlayerCardAway" class="form-select form-select-sm border-dark"></select>
+              </div>
+            </div>
+          </div>
 
           <!-- 選手交代 IN/OUT 選択 -->
           <div class="row g-3 mb-3">
@@ -272,10 +286,10 @@
                   <thead class="table-light">
                     <tr>
                       <th style="width:52px;">背番</th>
-                      <th style="width:56px;">POS</th>
+                      <th style="width:88px;">POS</th>
                       <th>選手名</th>
                       <th style="width:76px;">区分</th>
-                      <th style="width:90px;">操作</th>
+                      <th style="width:84px;">操作</th>
                     </tr>
                   </thead>
                   <tbody id="tbodyHomePlayers"></tbody>
@@ -289,10 +303,10 @@
                   <thead class="table-light">
                     <tr>
                       <th style="width:52px;">背番</th>
-                      <th style="width:56px;">POS</th>
+                      <th style="width:88px;">POS</th>
                       <th>選手名</th>
                       <th style="width:76px;">区分</th>
-                      <th style="width:90px;">操作</th>
+                      <th style="width:84px;">操作</th>
                     </tr>
                   </thead>
                   <tbody id="tbodyAwayPlayers"></tbody>
@@ -421,12 +435,12 @@
     </div>
   </main>
 
-  <!-- 選手追加モーダル -->
+  <!-- 選手登録・編集モーダル -->
   <div class="modal fade" id="playerModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content">
         <div class="modal-header">
-          <h5 class="modal-title fw-bold">選手登録</h5>
+          <h5 id="playerModalTitle" class="modal-title fw-bold">選手登録</h5>
           <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="閉じる"></button>
         </div>
         <div class="modal-body">
@@ -447,16 +461,11 @@
             </div>
             <div class="col-4">
               <label class="form-label small fw-bold">背番号</label>
-              <input id="modalNumber" type="number" class="form-control form-control-sm border-dark tabular-nums" min="1" max="99">
+              <input id="modalNumber" type="number" class="form-control form-control-sm border-dark tabular-nums" min="0" max="99">
             </div>
             <div class="col-4">
-              <label class="form-label small fw-bold">POS</label>
-              <select id="modalPos" class="form-select form-select-sm border-dark">
-                <option value="GK">GK</option>
-                <option value="DF">DF</option>
-                <option value="MF">MF</option>
-                <option value="FW">FW</option>
-              </select>
+              <label class="form-label small fw-bold">POS（最大5文字）</label>
+              <input id="modalPos" type="text" maxlength="5" class="form-control form-control-sm border-dark" placeholder="例: MF/FW">
             </div>
             <div class="col-4">
               <label class="form-label small fw-bold">備考</label>
@@ -470,7 +479,7 @@
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-outline-dark btn-sm" data-bs-dismiss="modal">キャンセル</button>
-          <button id="btnModalSavePlayer" type="button" class="btn btn-kon btn-sm">登録する</button>
+          <button id="btnModalSavePlayer" type="button" class="btn btn-kon btn-sm">保存する</button>
         </div>
       </div>
     </div>
@@ -486,16 +495,15 @@
 
   <script>
     let currentState = JSON.parse(JSON.stringify(DEFAULT_STATE));
+    let editingPlayer = null; // { team, id }
     const playerModal = new bootstrap.Modal(document.getElementById("playerModal"));
 
-    // デスクトップ判定: window.innerWidth > window.innerHeight
     function updateLayoutMode() {
       document.body.classList.toggle("is-desktop", window.innerWidth > window.innerHeight);
     }
     window.addEventListener("resize", updateLayoutMode);
     updateLayoutMode();
 
-    // エラー表示ヘルパー
     function showSyncAlert(msg) {
       const box = document.getElementById("syncAlert");
       if (!msg) {
@@ -507,7 +515,6 @@
       box.classList.remove("d-none");
     }
 
-    // updateField: telopRef検証・Promise待機・失敗時アラート表示
     async function updateField(path, value) {
       if (!window.telopRef) {
         showSyncAlert("Firebase (telopRef) が初期化されていません。js/firebase-config.js を確認してください。");
@@ -523,7 +530,6 @@
       }
     }
 
-    // 入力中フォームは再描画で上書きしない
     function setInputSafe(id, value) {
       const el = document.getElementById(id);
       if (!el || document.activeElement === el) return;
@@ -551,15 +557,39 @@
         const roleLabel = p.role === "starter" ? "スタメン" : "ベンチ";
         tr.innerHTML = `
           <td class="tabular-nums text-center">${safeText(p.number)}</td>
-          <td class="text-center">${safeText(p.position)}</td>
+          <td class="text-center text-nowrap">${safeText(p.position)}</td>
           <td>${safeText(p.name)}</td>
           <td class="text-center">${roleLabel}</td>
-          <td class="text-center">
-            <button class="btn btn-outline-danger btn-sm py-0 px-2" data-del-team="${side}" data-del-id="${p.id}" type="button">削除</button>
+          <td class="text-center text-nowrap">
+            <button class="btn btn-outline-dark btn-sm py-0 px-1 me-1" data-edit-team="${side}" data-edit-id="${p.id}" type="button" title="編集">
+              <span class="material-symbols-outlined fs-6">edit</span>
+            </button>
+            <button class="btn btn-outline-danger btn-sm py-0 px-1" data-del-team="${side}" data-del-id="${p.id}" type="button" title="削除">
+              <span class="material-symbols-outlined fs-6">delete</span>
+            </button>
           </td>
         `;
         tbody.appendChild(tr);
       });
+
+      tbody.querySelectorAll("[data-edit-id]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const team = btn.dataset.editTeam;
+          const id = btn.dataset.editId;
+          const p = getPlayersArray((currentState.players || {})[team]).find((x) => String(x.id) === String(id));
+          if (!p) return;
+          editingPlayer = { team, id };
+          document.getElementById("playerModalTitle").textContent = "選手編集";
+          document.getElementById("modalTeam").value = team;
+          document.getElementById("modalRole").value = p.role === "bench" ? "bench" : "starter";
+          document.getElementById("modalNumber").value = p.number ?? "";
+          document.getElementById("modalPos").value = p.position || "";
+          document.getElementById("modalName").value = p.name || "";
+          document.getElementById("modalNote").value = p.note || "";
+          playerModal.show();
+        });
+      });
+
       tbody.querySelectorAll("[data-del-id]").forEach((btn) => {
         btn.addEventListener("click", () => {
           updateField(`players/${btn.dataset.delTeam}/${btn.dataset.delId}`, null);
@@ -577,32 +607,35 @@
       const sel = s.selection || {};
       const w = s.weather || {};
 
-      // タイマー関連
       document.getElementById("ctrlAtBadge").textContent = `AT +${Number(tm.addedTime) || 0}`;
       document.getElementById("ctrlPeriodLabel").textContent = PERIOD_LABELS[m.period] || "---";
       setInputSafe("selPeriod", m.period || "H1");
       document.getElementById("btnAtToggle").textContent = `AT表示: ${tm.showAddedTime ? "ON" : "OFF"}`;
 
-      // 得点
       document.getElementById("ctrlHomeName").textContent = home.name || "HOME";
       document.getElementById("ctrlAwayName").textContent = away.name || "AWAY";
       document.getElementById("ctrlScoreHome").textContent = m.scoreHome || 0;
       document.getElementById("ctrlScoreAway").textContent = m.scoreAway || 0;
 
-      // テロップボタン状態
+      // テロップボタン状態（選手表示はチーム単位で連動）
       document.querySelectorAll("[data-display-key]").forEach((btn) => {
         const key = btn.dataset.displayKey;
-        const active = Boolean(d[key]);
+        const pcTeam = btn.dataset.pcTeam;
+        let active = Boolean(d[key]);
+        if (key === "playerCard" && pcTeam) {
+          active = Boolean(d.playerCard) && sel.playerCardTeam === pcTeam;
+        }
         btn.classList.toggle("active", active);
         const stateEl = btn.querySelector(".telop-state");
         if (stateEl) stateEl.textContent = active ? "表示中" : "非表示";
       });
 
-      // 選手配列
       const homePlayers = getPlayersArray((s.players || {}).home);
       const awayPlayers = getPlayersArray((s.players || {}).away);
       fillPlayerSelect("selScorerHome", homePlayers, "");
       fillPlayerSelect("selScorerAway", awayPlayers, "");
+      fillPlayerSelect("selPlayerCardHome", homePlayers, sel.playerCardHomeId || (sel.playerCardTeam === "home" ? sel.playerCardId : ""));
+      fillPlayerSelect("selPlayerCardAway", awayPlayers, sel.playerCardAwayId || (sel.playerCardTeam === "away" ? sel.playerCardId : ""));
       fillPlayerSelect("selSubHomeIn", homePlayers, sel.subHomeIn);
       fillPlayerSelect("selSubHomeOut", homePlayers, sel.subHomeOut);
       fillPlayerSelect("selSubAwayIn", awayPlayers, sel.subAwayIn);
@@ -610,13 +643,11 @@
       renderPlayersTable("tbodyHomePlayers", "home", homePlayers);
       renderPlayersTable("tbodyAwayPlayers", "away", awayPlayers);
 
-      // 自動集計（登録数・ベンチ数）
       const homeBench = homePlayers.filter((p) => p.role !== "starter").length;
       const awayBench = awayPlayers.filter((p) => p.role !== "starter").length;
       document.getElementById("statHomeCounts").textContent = `登録: ${homePlayers.length} / ベンチ: ${homeBench}`;
       document.getElementById("statAwayCounts").textContent = `登録: ${awayPlayers.length} / ベンチ: ${awayBench}`;
 
-      // 設定フォーム
       setInputSafe("setTournament", m.tournament);
       setInputSafe("setVenue", m.venue);
       setInputSafe("setKickoffDate", m.kickoffDate);
@@ -641,12 +672,10 @@
       document.getElementById("weatherCurrentPreview").textContent = `現在値: ${getEffectiveWeatherText(w)}`;
     }
 
-    // 250msローカルタイマー描画
     setInterval(() => {
       document.getElementById("ctrlTimerDisplay").textContent = calcTimerText(currentState.timer);
     }, 250);
 
-    // 購読
     if (window.telopRef) {
       window.telopRef.on("value", (snap) => {
         const val = snap.val();
@@ -659,7 +688,6 @@
       renderController(currentState);
     }
 
-    // イベント: 字幕を隠す
     document.getElementById("btnHideAll").addEventListener("click", () => {
       updateField("display", {
         topScore: false,
@@ -674,43 +702,24 @@
       });
     });
 
-    // タイマー操作
     document.getElementById("btnTimerStart").addEventListener("click", () => {
       const tm = currentState.timer || {};
       if (tm.running) return;
-      updateField("timer", {
-        ...tm,
-        running: true,
-        startTimestamp: Date.now(),
-        baseSeconds: Number(tm.baseSeconds) || 0
-      });
+      updateField("timer", { ...tm, running: true, startTimestamp: Date.now(), baseSeconds: Number(tm.baseSeconds) || 0 });
     });
 
     document.getElementById("btnTimerPause").addEventListener("click", () => {
       const tm = currentState.timer || {};
       if (!tm.running) return;
-      const elapsed = calcTimerSeconds(tm);
-      updateField("timer", {
-        ...tm,
-        running: false,
-        startTimestamp: 0,
-        baseSeconds: elapsed
-      });
+      updateField("timer", { ...tm, running: false, startTimestamp: 0, baseSeconds: calcTimerSeconds(tm) });
     });
 
     document.getElementById("btnTimerReset").addEventListener("click", () => {
       const tm = currentState.timer || {};
-      updateField("timer", {
-        ...tm,
-        running: false,
-        startTimestamp: 0,
-        baseSeconds: 0
-      });
+      updateField("timer", { ...tm, running: false, startTimestamp: 0, baseSeconds: 0 });
     });
 
-    document.getElementById("selPeriod").addEventListener("change", (e) => {
-      updateField("match/period", e.target.value);
-    });
+    document.getElementById("selPeriod").addEventListener("change", (e) => updateField("match/period", e.target.value));
 
     document.getElementById("btnSwapSides").addEventListener("click", (e) => {
       const btn = e.currentTarget;
@@ -721,21 +730,17 @@
     });
 
     document.getElementById("btnAtPlus").addEventListener("click", () => {
-      const cur = Number((currentState.timer || {}).addedTime) || 0;
-      updateField("timer/addedTime", cur + 1);
+      updateField("timer/addedTime", (Number((currentState.timer || {}).addedTime) || 0) + 1);
     });
 
     document.getElementById("btnAtMinus").addEventListener("click", () => {
-      const cur = Number((currentState.timer || {}).addedTime) || 0;
-      updateField("timer/addedTime", Math.max(0, cur - 1));
+      updateField("timer/addedTime", Math.max(0, (Number((currentState.timer || {}).addedTime) || 0) - 1));
     });
 
     document.getElementById("btnAtToggle").addEventListener("click", () => {
-      const cur = Boolean((currentState.timer || {}).showAddedTime);
-      updateField("timer/showAddedTime", !cur);
+      updateField("timer/showAddedTime", !Boolean((currentState.timer || {}).showAddedTime));
     });
 
-    // 得点操作（得点時は match/goalEvents/{team} に追記、GOALポップアップなし）
     document.getElementById("chkSelectScorer").addEventListener("change", (e) => {
       document.getElementById("selScorerHome").classList.toggle("d-none", !e.target.checked);
       document.getElementById("selScorerAway").classList.toggle("d-none", !e.target.checked);
@@ -746,22 +751,15 @@
       const cur = Number((currentState.match || {})[key]) || 0;
       await updateField(`match/${key}`, cur + 1);
 
-      const useScorer = document.getElementById("chkSelectScorer").checked;
-      let playerName = "GOAL";
-      if (useScorer) {
+      let playerName = "---";
+      if (document.getElementById("chkSelectScorer").checked) {
         const selId = document.getElementById(team === "home" ? "selScorerHome" : "selScorerAway").value;
-        const players = getPlayersArray((currentState.players || {})[team]);
-        const found = players.find((p) => String(p.id) === String(selId));
+        const found = getPlayersArray((currentState.players || {})[team]).find((p) => String(p.id) === String(selId));
         if (found) playerName = found.name;
       }
-
       const evId = `g_${Date.now()}`;
-      const timeStr = `${Math.floor(calcTimerSeconds(currentState.timer) / 60)}'`;
-      await updateField(`match/goalEvents/${team}/${evId}`, {
-        playerName,
-        time: timeStr,
-        timestamp: Date.now()
-      });
+      const min = Math.floor(calcTimerSeconds(currentState.timer) / 60);
+      await updateField(`match/goalEvents/${team}/${evId}`, { playerName, time: `${min}'`, timestamp: Date.now() });
     }
 
     function minusGoal(team) {
@@ -775,22 +773,52 @@
     document.getElementById("btnAwayPlus").addEventListener("click", () => addGoal("away"));
     document.getElementById("btnAwayMinus").addEventListener("click", () => minusGoal("away"));
 
-    // テロップボタン切替 & 高さスライダー
+    async function swapStarterBenchOnSub(team, nextVisible) {
+      if (!nextVisible) return;
+      const sel = currentState.selection || {};
+      const inId = team === "home" ? sel.subHomeIn : sel.subAwayIn;
+      const outId = team === "home" ? sel.subHomeOut : sel.subAwayOut;
+      const playersNode = (currentState.players || {})[team] || {};
+      if (inId && playersNode[inId]) await updateField(`players/${team}/${inId}/role`, "starter");
+      if (outId && playersNode[outId]) await updateField(`players/${team}/${outId}/role`, "bench");
+    }
+
     document.querySelectorAll("[data-display-key]").forEach((btn) => {
-      btn.addEventListener("click", () => {
+      btn.addEventListener("click", async () => {
         const key = btn.dataset.displayKey;
-        const cur = Boolean((currentState.display || {})[key]);
-        updateField(`display/${key}`, !cur);
+        const pcTeam = btn.dataset.pcTeam;
+        if (key === "playerCard" && pcTeam) {
+          const sel = currentState.selection || {};
+          const curTeam = sel.playerCardTeam;
+          const curVis = Boolean((currentState.display || {}).playerCard);
+          const nextVis = curTeam === pcTeam ? !curVis : true;
+          const teamPlayerId = pcTeam === "home" ? sel.playerCardHomeId : sel.playerCardAwayId;
+          await updateField("selection/playerCardTeam", pcTeam);
+          if (teamPlayerId) {
+            await updateField("selection/playerCardId", teamPlayerId);
+          }
+          await updateField("display/playerCard", nextVis);
+          return;
+        }
+        const nextVis = !Boolean((currentState.display || {})[key]);
+        if (key === "subHome") await swapStarterBenchOnSub("home", nextVis);
+        if (key === "subAway") await swapStarterBenchOnSub("away", nextVis);
+        await updateField(`display/${key}`, nextVis);
       });
     });
 
-    document.getElementById("telopSizeRange").addEventListener("input", (e) => {
-      const v = `${e.target.value}px`;
-      document.documentElement.style.setProperty("--telop-btn-size", v);
-      document.getElementById("telopSizeVal").textContent = v;
+    document.getElementById("selPlayerCardHome").addEventListener("change", async (e) => {
+      await updateField("selection/playerCardHomeId", e.target.value);
+      await updateField("selection/playerCardTeam", "home");
+      await updateField("selection/playerCardId", e.target.value);
     });
 
-    // 交代セレクタ連動
+    document.getElementById("selPlayerCardAway").addEventListener("change", async (e) => {
+      await updateField("selection/playerCardAwayId", e.target.value);
+      await updateField("selection/playerCardTeam", "away");
+      await updateField("selection/playerCardId", e.target.value);
+    });
+
     ["selSubHomeIn", "selSubHomeOut", "selSubAwayIn", "selSubAwayOut"].forEach((id) => {
       document.getElementById(id).addEventListener("change", (e) => {
         const field = id.replace("sel", "");
@@ -799,9 +827,11 @@
       });
     });
 
-    // 選手モーダル
     document.getElementById("btnOpenAddPlayer").addEventListener("click", () => {
+      editingPlayer = null;
+      document.getElementById("playerModalTitle").textContent = "選手登録";
       document.getElementById("modalNumber").value = "";
+      document.getElementById("modalPos").value = "";
       document.getElementById("modalName").value = "";
       document.getElementById("modalNote").value = "";
       playerModal.show();
@@ -811,25 +841,24 @@
       const team = document.getElementById("modalTeam").value;
       const role = document.getElementById("modalRole").value;
       const number = Number(document.getElementById("modalNumber").value);
-      const position = document.getElementById("modalPos").value;
+      const position = document.getElementById("modalPos").value.trim().slice(0, 5);
       const name = document.getElementById("modalName").value.trim();
       const note = document.getElementById("modalNote").value.trim();
-
-      if (!name) {
-        alert("選手名を入力してください。");
-        return;
+      if (!name) return alert("選手名を入力してください。");
+      const id = editingPlayer ? editingPlayer.id : `p_${Date.now()}`;
+      if (editingPlayer && editingPlayer.team !== team) {
+        await updateField(`players/${editingPlayer.team}/${editingPlayer.id}`, null);
       }
-      const id = `p_${Date.now()}`;
       await updateField(`players/${team}/${id}`, { id, number: number || 0, position, name, role, note });
+      editingPlayer = null;
       playerModal.hide();
     });
 
-    // 入力例付きCSVダウンロード
     document.getElementById("btnDownloadCsv").addEventListener("click", () => {
       const csv = [
         "team,number,position,name,role,note",
         "home,1,GK,佐藤 健一,starter,キャプテン",
-        "home,10,FW,鈴木 翔太,starter,",
+        "home,10,MF/FW,鈴木 翔太,starter,",
         "away,1,GK,高橋 大輔,starter,",
         "away,9,FW,田中 陸,bench,"
       ].join("\n");
@@ -842,7 +871,6 @@
       URL.revokeObjectURL(url);
     });
 
-    // UTF-8 CSV取込（エラー時は画面に原因と対処を表示）
     document.getElementById("inputCsvFile").addEventListener("change", (e) => {
       const file = e.target.files[0];
       const errBox = document.getElementById("csvErrorBox");
@@ -854,15 +882,11 @@
         try {
           const text = String(ev.target.result || "").replace(/^\uFEFF/, "");
           const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-          if (lines.length < 2) {
-            throw new Error("データ行が不足しています。ヘッダー行と1行以上の選手データを含むCSVを指定してください。");
-          }
+          if (lines.length < 2) throw new Error("データ行が不足しています。");
           const header = lines[0].split(",").map((h) => h.trim().toLowerCase());
           const required = ["team", "number", "position", "name", "role"];
           const missing = required.filter((r) => !header.includes(r));
-          if (missing.length > 0) {
-            throw new Error(`必須列が不足しています: ${missing.join(", ")}。雛形CSVをダウンロードして列名を確認してください。`);
-          }
+          if (missing.length > 0) throw new Error(`必須列が不足しています: ${missing.join(", ")}`);
 
           const newPlayers = { home: {}, away: {} };
           lines.slice(1).forEach((line, idx) => {
@@ -870,26 +894,21 @@
             const row = {};
             header.forEach((h, i) => { row[h] = cols[i] || ""; });
             const team = row.team.toLowerCase();
-            if (team !== "home" && team !== "away") {
-              throw new Error(`${idx + 2}行目の team は "home" または "away" を指定してください（入力値: ${row.team}）。`);
-            }
-            if (!row.name) {
-              throw new Error(`${idx + 2}行目の name（選手名）が空です。`);
-            }
+            if (team !== "home" && team !== "away") throw new Error(`${idx + 2}行目の team が不正です。`);
+            if (!row.name) throw new Error(`${idx + 2}行目の name が空です。`);
             const id = `csv_${Date.now()}_${idx}`;
             newPlayers[team][id] = {
               id,
               number: Number(row.number) || 0,
-              position: row.position || "MF",
+              position: (row.position || "MF").slice(0, 5),
               name: row.name,
               role: row.role === "bench" ? "bench" : "starter",
               note: row.note || ""
             };
           });
-
           await updateField("players", newPlayers);
         } catch (err) {
-          errBox.textContent = `CSV取込エラー: ${err.message}（文字コードはUTF-8で保存し、カンマ区切りを確認してください）`;
+          errBox.textContent = `CSV取込エラー: ${err.message}（UTF-8・カンマ区切りを確認してください）`;
           errBox.classList.remove("d-none");
         } finally {
           e.target.value = "";
@@ -898,7 +917,6 @@
       reader.readAsText(file, "UTF-8");
     });
 
-    // 試合設定保存
     document.getElementById("btnSaveMatchSettings").addEventListener("click", () => {
       const m = currentState.match || {};
       updateField("match", {
@@ -913,7 +931,6 @@
       });
     });
 
-    // チーム設定保存
     document.getElementById("btnSaveTeamSettings").addEventListener("click", () => {
       updateField("teams", {
         home: {
@@ -931,18 +948,12 @@
       });
     });
 
-    // Open-Meteo 天候取得 & 保存
     document.getElementById("btnFetchWeather").addEventListener("click", async () => {
       const lat = document.getElementById("setWeatherLat").value;
       const lon = document.getElementById("setWeatherLon").value;
       try {
         const res = await fetchOpenMeteoWeather(lat, lon);
-        await updateField("weather", {
-          ...(currentState.weather || {}),
-          ...res,
-          latitude: Number(lat),
-          longitude: Number(lon)
-        });
+        await updateField("weather", { ...(currentState.weather || {}), ...res, latitude: Number(lat), longitude: Number(lon) });
       } catch (err) {
         showSyncAlert(`天候取得エラー: ${err.message}`);
       }
@@ -957,133 +968,6 @@
         manualText: document.getElementById("setWeatherManual").value.trim()
       });
     });
-
-    /* === PATCH controller.html (<script> 内) === */
-    let editingPlayer = null; // { team, id }
-
-    // 選手モーダルのPOSを5文字程度対応のテキスト入力に変更（必要に応じてHTML側もtext化）
-    function renderPlayersTable(tbodyId, side, players) {
-      const tbody = document.getElementById(tbodyId);
-      tbody.innerHTML = "";
-      players.forEach((p) => {
-        const tr = document.createElement("tr");
-        const roleLabel = p.role === "starter" ? "スタメン" : "ベンチ";
-        tr.innerHTML = `
-          <td class="tabular-nums text-center">${safeText(p.number)}</td>
-          <td class="text-center">${safeText(p.position)}</td>
-          <td>${safeText(p.name)}</td>
-          <td class="text-center">${roleLabel}</td>
-          <td class="text-center text-nowrap">
-            <button class="btn btn-outline-dark btn-sm py-0 px-1 me-1" data-edit-team="${side}" data-edit-id="${p.id}" type="button" title="編集">
-              <span class="material-symbols-outlined fs-6">edit</span>
-            </button>
-            <button class="btn btn-outline-danger btn-sm py-0 px-1" data-del-team="${side}" data-del-id="${p.id}" type="button" title="削除">
-              <span class="material-symbols-outlined fs-6">delete</span>
-            </button>
-          </td>
-        `;
-        tbody.appendChild(tr);
-      });
-      tbody.querySelectorAll("[data-edit-id]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const team = btn.dataset.editTeam;
-          const id = btn.dataset.editId;
-          const p = getPlayersArray((currentState.players || {})[team]).find((x) => String(x.id) === String(id));
-          if (!p) return;
-          editingPlayer = { team, id };
-          document.getElementById("modalTeam").value = team;
-          document.getElementById("modalRole").value = p.role === "bench" ? "bench" : "starter";
-          document.getElementById("modalNumber").value = p.number || "";
-          document.getElementById("modalPos").value = p.position || "";
-          document.getElementById("modalName").value = p.name || "";
-          document.getElementById("modalNote").value = p.note || "";
-          playerModal.show();
-        });
-      });
-      tbody.querySelectorAll("[data-del-id]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          updateField(`players/${btn.dataset.delTeam}/${btn.dataset.delId}`, null);
-        });
-      });
-    }
-
-    document.getElementById("btnOpenAddPlayer").addEventListener("click", () => {
-      editingPlayer = null;
-      document.getElementById("modalNumber").value = "";
-      document.getElementById("modalPos").value = "";
-      document.getElementById("modalName").value = "";
-      document.getElementById("modalNote").value = "";
-      playerModal.show();
-    });
-
-    document.getElementById("btnModalSavePlayer").addEventListener("click", async () => {
-      const team = document.getElementById("modalTeam").value;
-      const role = document.getElementById("modalRole").value;
-      const number = Number(document.getElementById("modalNumber").value);
-      const position = document.getElementById("modalPos").value.trim().slice(0, 6);
-      const name = document.getElementById("modalName").value.trim();
-      const note = document.getElementById("modalNote").value.trim();
-      if (!name) return alert("選手名を入力してください。");
-      const id = editingPlayer ? editingPlayer.id : `p_${Date.now()}`;
-      if (editingPlayer && editingPlayer.team !== team) {
-        await updateField(`players/${editingPlayer.team}/${editingPlayer.id}`, null);
-      }
-      await updateField(`players/${team}/${id}`, { id, number: number || 0, position, name, role, note });
-      editingPlayer = null;
-      playerModal.hide();
-    });
-
-    // 得点記録（GOALではなく得点者名）
-    async function addGoal(team) {
-      const key = team === "home" ? "scoreHome" : "scoreAway";
-      const cur = Number((currentState.match || {})[key]) || 0;
-      await updateField(`match/${key}`, cur + 1);
-
-      let playerName = "---";
-      if (document.getElementById("chkSelectScorer").checked) {
-        const selId = document.getElementById(team === "home" ? "selScorerHome" : "selScorerAway").value;
-        const found = getPlayersArray((currentState.players || {})[team]).find((p) => String(p.id) === String(selId));
-        if (found) playerName = found.name;
-      }
-      const evId = `g_${Date.now()}`;
-      const min = Math.floor(calcTimerSeconds(currentState.timer) / 60);
-      await updateField(`match/goalEvents/${team}/${evId}`, { playerName, time: `${min}'`, timestamp: Date.now() });
-    }
-
-    // 交代テロップ表示時にスタメン⇄ベンチ入替
-    async function swapStarterBenchOnSub(team, nextVisible) {
-      if (!nextVisible) return;
-      const sel = currentState.selection || {};
-      const inId = team === "home" ? sel.subHomeIn : sel.subAwayIn;
-      const outId = team === "home" ? sel.subHomeOut : sel.subAwayOut;
-      const playersNode = (currentState.players || {})[team] || {};
-      if (inId && playersNode[inId]) {
-        await updateField(`players/${team}/${inId}/role`, "starter");
-      }
-      if (outId && playersNode[outId]) {
-        await updateField(`players/${team}/${outId}/role`, "bench");
-      }
-    }
-
-    document.querySelectorAll("[data-display-key]").forEach((btn) => {
-      btn.addEventListener("click", async () => {
-        const key = btn.dataset.displayKey;
-        const pcTeam = btn.querySelector("[data-pc-team]")?.dataset.pcTeam;
-        if (key === "playerCard" && pcTeam) {
-          await updateField("selection/playerCardTeam", pcTeam);
-          const curTeam = (currentState.selection || {}).playerCardTeam;
-          const curVis = Boolean((currentState.display || {}).playerCard);
-          const nextVis = curTeam === pcTeam ? !curVis : true;
-          await updateField("display/playerCard", nextVis);
-          return;
-        }
-        const nextVis = !Boolean((currentState.display || {})[key]);
-        if (key === "subHome") await swapStarterBenchOnSub("home", nextVis);
-        if (key === "subAway") await swapStarterBenchOnSub("away", nextVis);
-        await updateField(`display/${key}`, nextVis);
-      });
-    });
-
   </script>
 </body>
 </html>
