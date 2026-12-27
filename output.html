@@ -34,10 +34,10 @@
 
     <!-- 2. 右下: 解説・実況・天候 -->
     <div id="ovBroadcastInfo" class="overlay-item broadcast-top-right">
-      <div class="br-header">放送情報</div>
+      <div class="br-header"> </div>
       <div class="br-body">
-        <div>解説: <span id="brAnalyst">---</span></div>
-        <div>実況: <span id="brCommentator">---</span></div>
+        <div>解説 | <span id="brAnalyst">---</span></div>
+        <div>実況 | <span id="brCommentator">---</span></div>
       </div>
       <div class="br-weather">
         <span id="brVenue">---</span>
@@ -182,6 +182,7 @@
 
     let currentState = JSON.parse(JSON.stringify(DEFAULT_STATE));
     const subAnimTimers = { subHome: null, subAway: null };
+    const subResetTimers = { subHome: null, subAway: null };
     const prevSubVisible = { subHome: false, subAway: false };
 
     function setVisible(id, flag) {
@@ -190,9 +191,7 @@
     }
 
 /* === PATCH output.html (triggerSubAnimation) === */
-    const subAnimTimers = { subHome: null, subAway: null };
-    const subResetTimers = { subHome: null, subAway: null };
-    const prevSubVisible = { subHome: false, subAway: false };
+
 
     function triggerSubAnimation(cardId, key, isVisible) {
       const card = document.getElementById(cardId);
