@@ -757,10 +757,13 @@
     });
 
     // renderController 内を以下に差し替え
-    const currentScorerHome = document.getElementById("selScorerHome").value || lastScorerSelection.home;
-    const currentScorerAway = document.getElementById("selScorerAway").value || lastScorerSelection.away;
-    fillPlayerSelect("selScorerHome", homePlayers, currentScorerHome);
-    fillPlayerSelect("selScorerAway", awayPlayers, currentScorerAway);
+      const homePlayers = getPlayersArray((s.players || {}).home);
+      const awayPlayers = getPlayersArray((s.players || {}).away);
+      const currentScorerHome = document.getElementById("selScorerHome").value || lastScorerSelection.home;
+      const currentScorerAway = document.getElementById("selScorerAway").value || lastScorerSelection.away;
+      fillPlayerSelect("selScorerHome", homePlayers, currentScorerHome);
+      fillPlayerSelect("selScorerAway", awayPlayers, currentScorerAway);
+
 
     // addGoal 内は score 更新の前に得点者名を確定させる
     async function addGoal(team) {
