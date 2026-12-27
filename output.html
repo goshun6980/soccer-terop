@@ -32,7 +32,7 @@
       <div id="sbAt" class="sb-at hidden-at">+0</div>
     </div>
 
-    <!-- 2. 右上: 解説・実況・天候 -->
+    <!-- 2. 右下: 解説・実況・天候 -->
     <div id="ovBroadcastInfo" class="overlay-item broadcast-top-right">
       <div class="br-header">放送情報</div>
       <div class="br-body">
@@ -97,7 +97,7 @@
       </div>
     </div>
 
-<!-- === PATCH output.html (選手交代カード部分) === -->
+    <!-- 6. 選手交代 (HOME) -->
     <div id="ovSubHome" class="overlay-item sub-card">
       <div class="sub-header">
         <span>選手交代</span>
@@ -117,6 +117,7 @@
       </div>
     </div>
 
+    <!-- 7. 選手交代 (AWAY) -->
     <div id="ovSubAway" class="overlay-item sub-card">
       <div class="sub-header">
         <span>選手交代</span>
@@ -135,7 +136,6 @@
         </div>
       </div>
     </div>
-
 
     <!-- 8. HOME スタメン一覧 -->
     <div id="ovLineupHome" class="overlay-item lineup-panel">
@@ -174,19 +174,39 @@
 
     function fitStage() {
       const stage = document.getElementById("outputStage");
-      const scaleX = window.innerWidth / 1920;
-      const scaleY = window.innerHeight / 1080;
-      const scale = Math.min(scaleX, scaleY);
+      const scale = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
       stage.style.transform = `scale(${scale})`;
     }
     window.addEventListener("resize", fitStage);
     fitStage();
 
     let currentState = JSON.parse(JSON.stringify(DEFAULT_STATE));
+    const subAnimTimers = { subHome: null, subAway: null };
+    const prevSubVisible = { subHome: false, subAway: false };
 
     function setVisible(id, flag) {
       const el = document.getElementById(id);
       if (el) el.classList.toggle("visible", Boolean(flag));
+    }
+
+    function triggerSubAnimation(cardId, key, isVisible) {
+      const card = document.getElementById(cardId);
+      if (!card) return;
+      if (isVisible && !prevSubVisible[key]) {
+        clearTimeout(subAnimTimers[key]);
+        card.classList.remove("sub-anim-swapped", "sub-anim-fading");
+        subAnimTimers[key] = setTimeout(() => {
+          card.classList.add("sub-anim-fading");
+          subAnimTimers[key] = setTimeout(() => {
+            card.classList.add("sub-anim-swapped");
+            card.classList.remove("sub-anim-fading");
+          }, 250);
+        }, 300);
+      } else if (!isVisible) {
+        clearTimeout(subAnimTimers[key]);
+        card.classList.remove("sub-anim-swapped", "sub-anim-fading");
+      }
+      prevSubVisible[key] = isVisible;
     }
 
     function renderGoalEvents(containerId, eventsNode) {
@@ -198,8 +218,9 @@
       list.forEach((ev) => {
         const div = document.createElement("div");
         const name = safeText(ev.playerName);
-        const time = safeText(ev.time);
-        div.textContent = `${name} (${time})`;
+        const rawTime = String(ev.time || "").replace(/'/g, "").trim();
+        const timeText = rawTime ? `${rawTime}'` : "---";
+        div.textContent = `${name}（${timeText}）`;
         el.appendChild(div);
       });
     }
@@ -246,7 +267,6 @@
       const sel = s.selection || {};
       const pl = s.players || {};
 
-      // 攻守交代反映（左上スコアのみ左右反転）
       const leftTeam = m.swapped ? away : home;
       const rightTeam = m.swapped ? home : away;
       const leftScore = m.swapped ? (m.scoreAway || 0) : (m.scoreHome || 0);
@@ -264,13 +284,11 @@
       atEl.textContent = `+${Number(tm.addedTime) || 0}`;
       atEl.classList.toggle("hidden-at", !tm.showAddedTime);
 
-      // 放送情報
       document.getElementById("brAnalyst").textContent = safeText(m.analyst);
       document.getElementById("brCommentator").textContent = safeText(m.commentator);
       document.getElementById("brVenue").textContent = safeText(m.venue);
       document.getElementById("brWeather").textContent = getEffectiveWeatherText(s.weather);
 
-      // 下部スコア大
       document.getElementById("lsNameHome").textContent = safeText(home.name);
       document.getElementById("lsNameAway").textContent = safeText(away.name);
       document.getElementById("lsColorHome").style.backgroundColor = home.color || "#333333";
@@ -281,23 +299,21 @@
       renderGoalEvents("lsScorersHome", m.goalEvents && m.goalEvents.home);
       renderGoalEvents("lsScorersAway", m.goalEvents && m.goalEvents.away);
 
-      // キックオフタイトル
       document.getElementById("koTournament").textContent = safeText(m.tournament || m.matchTitle);
       document.getElementById("koHome").textContent = safeText(home.name);
       document.getElementById("koAway").textContent = safeText(away.name);
       document.getElementById("koVenue").textContent = safeText(m.venue);
       document.getElementById("koDate").textContent = safeText(m.kickoffDate);
 
-      // 選手カード
       const pcTeamKey = sel.playerCardTeam === "away" ? "away" : "home";
-      const pcPlayer = findPlayer(pl[pcTeamKey], sel.playerCardId);
+      const pcTargetId = pcTeamKey === "home" ? (sel.playerCardHomeId || sel.playerCardId) : (sel.playerCardAwayId || sel.playerCardId);
+      const pcPlayer = findPlayer(pl[pcTeamKey], pcTargetId);
       document.getElementById("pcNumber").textContent = pcPlayer ? safeText(pcPlayer.number) : "---";
       document.getElementById("pcName").textContent = pcPlayer ? safeText(pcPlayer.name) : "---";
       document.getElementById("pcTeam").textContent = safeText((t[pcTeamKey] || {}).name);
       document.getElementById("pcPos").textContent = pcPlayer ? safeText(pcPlayer.position) : "---";
       document.getElementById("pcNote").textContent = pcPlayer ? safeText(pcPlayer.note) : "---";
 
-      // 選手交代 HOME / AWAY
       const hIn = findPlayer(pl.home, sel.subHomeIn);
       const hOut = findPlayer(pl.home, sel.subHomeOut);
       document.getElementById("subHomeTeam").textContent = safeText(home.name);
@@ -314,11 +330,9 @@
       document.getElementById("subAwayOutNum").textContent = aOut ? safeText(aOut.number) : "---";
       document.getElementById("subAwayOutName").textContent = aOut ? safeText(aOut.name) : "---";
 
-      // スタメン
       renderLineup("home", home, pl.home);
       renderLineup("away", away, pl.away);
 
-      // 表示切替
       setVisible("ovTopScore", d.topScore);
       setVisible("ovBroadcastInfo", d.broadcastInfo);
       setVisible("ovLowerScore", d.lowerScore);
@@ -328,16 +342,15 @@
       setVisible("ovSubAway", d.subAway);
       setVisible("ovLineupHome", d.lineupHome);
       setVisible("ovLineupAway", d.lineupAway);
+
       triggerSubAnimation("ovSubHome", "subHome", Boolean(d.subHome));
-    triggerSubAnimation("ovSubAway", "subAway", Boolean(d.subAway));
+      triggerSubAnimation("ovSubAway", "subAway", Boolean(d.subAway));
     }
 
-    // 250msローカルタイマー描画
     setInterval(() => {
       document.getElementById("sbTimer").textContent = calcTimerText(currentState.timer);
     }, 250);
 
-    // Firebase リアルタイム購読
     if (window.telopRef) {
       window.telopRef.on("value", (snap) => {
         const val = snap.val();
