@@ -189,25 +189,34 @@
       if (el) el.classList.toggle("visible", Boolean(flag));
     }
 
+/* === PATCH output.html (triggerSubAnimation) === */
+    const subAnimTimers = { subHome: null, subAway: null };
+    const subResetTimers = { subHome: null, subAway: null };
+    const prevSubVisible = { subHome: false, subAway: false };
+
     function triggerSubAnimation(cardId, key, isVisible) {
       const card = document.getElementById(cardId);
       if (!card) return;
+
       if (isVisible && !prevSubVisible[key]) {
+        clearTimeout(subResetTimers[key]);
         clearTimeout(subAnimTimers[key]);
-        card.classList.remove("sub-anim-swapped", "sub-anim-fading");
+        card.classList.remove("sub-anim-swapped");
         subAnimTimers[key] = setTimeout(() => {
-          card.classList.add("sub-anim-fading");
-          subAnimTimers[key] = setTimeout(() => {
-            card.classList.add("sub-anim-swapped");
-            card.classList.remove("sub-anim-fading");
-          }, 250);
+          card.classList.add("sub-anim-swapped");
         }, 300);
-      } else if (!isVisible) {
+      } else if (!isVisible && prevSubVisible[key]) {
         clearTimeout(subAnimTimers[key]);
-        card.classList.remove("sub-anim-swapped", "sub-anim-fading");
+        clearTimeout(subResetTimers[key]);
+        // .overlay-item のフェードアウト (0.25s) 完了後に不可視状態で初期位置へ戻す
+        subResetTimers[key] = setTimeout(() => {
+          card.classList.remove("sub-anim-swapped");
+        }, 260);
       }
+
       prevSubVisible[key] = isVisible;
     }
+
 
     function renderGoalEvents(containerId, eventsNode) {
       const el = document.getElementById(containerId);
