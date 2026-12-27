@@ -3,1417 +3,950 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SoccerTelop Controller</title>
+  <title>コントローラー - サッカー生中継テロップシステム</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Material+Symbols+Outlined&family=Open+Sans:wght@500;600;700&display=swap" rel="stylesheet">
-  <style>
-    :root {
-      --navy: #223a70;
-      --navy-dark: #16264b;
-      --navy-soft: #eef2f8;
-      --border: #3a4659;
-      --rose-outer: #e95464; /* JIS慣用色名ローズレッド */
-      --rose-inner: #f59aa4; /* 明度+20%相当 */
-      --gray-outer: #7d7d7d; /* JIS慣用色名グレー */
-      --gray-inner: #b8b8b8; /* 明度+20%相当 */
-      --telop-btn-size: 150px; /* 150px〜250pxの範囲で最適化 */
-    }
-
-    *, *::before, *::after { box-sizing: border-box; }
-
-    body {
-      margin: 0;
-      background: #f4f6f9;
-      color: #1a202c;
-      font-family: "Open Sans", "BIZ UDPGothic", sans-serif;
-    }
-
-    .app-header {
-      background: var(--navy);
-      color: #fff;
-      padding: 10px 16px;
-      border-bottom: 2px solid var(--navy-dark);
-      position: sticky;
-      top: 0;
-      z-index: 1020;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .btn {
-      border: 1.5px solid var(--border);
-      font-weight: 700;
-      white-space: normal;
-      line-height: 1.25;
-      min-height: 44px;
-    }
-
-    .nav-pills .nav-link {
-      border: 1.5px solid var(--navy);
-      color: var(--navy);
-      background: #fff;
-      font-weight: 700;
-    }
-    .nav-pills .nav-link.active {
-      background: var(--navy);
-      color: #fff;
-    }
-
-    .panel-card {
-      background: #fff;
-      border: 1.5px solid #cbd5e1;
-      border-radius: 12px;
-      overflow: hidden;
-    }
-    .panel-head {
-      background: var(--navy-soft);
-      color: var(--navy-dark);
-      border-bottom: 1px solid #cbd5e1;
-      padding: 10px 14px;
-      font-weight: 700;
-    }
-
-    /* タイマー */
-    .timer-readout {
-      font-size: 2rem;
-      font-weight: 700;
-      font-variant-numeric: tabular-nums;
-      background: #141619;
-      color: #fff;
-      border: 1.5px solid #141619;
-      border-radius: 8px;
-      padding: 8px 14px;
-      text-align: center;
-    }
-    .timer-main-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 10px;
-    }
-    .timer-btn-lg {
-      min-height: 76px;
-      font-size: 1.25rem;
-    }
-    .timer-sub-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 8px;
-    }
-
-    /* テロップ円形グラデーションボタン（150px基準・最大+100px） */
-    .telop-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(var(--telop-btn-size), 1fr));
-      gap: 12px;
-    }
-    .telop-btn {
-      width: 100%;
-      height: var(--telop-btn-size);
-      border-radius: 16px;
-      border: 2px solid #2b2f36;
-      color: #141619;
-      font-weight: 700;
-      font-size: 0.95rem;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      padding: 8px;
-      background: radial-gradient(circle, var(--gray-inner) 0%, var(--gray-outer) 100%);
-    }
-    .telop-btn.is-active {
-      color: #141619;
-      border-color: #7c1d2b;
-      background: radial-gradient(circle, var(--rose-inner) 0%, var(--rose-outer) 100%);
-    }
-
-    /* 1:1より横長＝デスクトップ配置 */
-    .live-layout {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 16px;
-    }
-    body.is-desktop .live-layout {
-      grid-template-columns: minmax(340px, 460px) minmax(0, 1fr);
-      align-items: start;
-    }
-    body.is-desktop {
-      --telop-btn-size: 170px;
-    }
-    @media (min-width: 1400px) {
-      body.is-desktop { --telop-btn-size: 210px; }
-    }
-  </style>
+  <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-<header class="app-header">
-  <div class="d-flex align-items-center gap-2 flex-wrap">
-    <span class="material-symbols-outlined">sports_soccer</span>
-    <span class="fw-bold">SoccerTelop Controller</span>
-<ul class="nav nav-tabs mb-3 d-flex d-lg-none" id="live-subtabs">
-  <li class="nav-item"><button type="button" class="nav-link active" data-bs-toggle="tab" data-bs-target="#sub-timer">タイマー</button></li>
-  <li class="nav-item"><button type="button" class="nav-link" data-bs-toggle="tab" data-bs-target="#sub-score">得点</button></li>
-  <li class="nav-item"><button type="button" class="nav-link" data-bs-toggle="tab" data-bs-target="#sub-telop">テロップ操作</button></li>
-</ul>
 
-  </div>
-  <button type="button" class="btn btn-light text-dark" onclick="hideAllTelops()">
-    <span class="material-symbols-outlined align-middle" style="font-size:18px;">layers_clear</span>
-    字幕を隠す
-  </button>
-</header>
-
-  <main class="container-fluid py-3">
-    <div id="alert-box"></div>
-
-    <ul class="nav nav-pills mb-3 gap-2" role="tablist">
-      <li class="nav-item"><button type="button" class="nav-link active" data-bs-toggle="pill" data-bs-target="#tab-live">ライブ操作</button></li>
-      <li class="nav-item"><button type="button" class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-players">選手</button></li>
-      <li class="nav-item"><button type="button" class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-settings">試合設定</button></li>
-    </ul>
-
-    <div class="tab-content">
-      <!-- ライブ操作 -->
-      <div class="tab-pane fade show active" id="tab-live">
-        <!-- モバイル用サブタブ -->
-        <ul class="nav nav-tabs mb-3 d-flex d-lg-none" id="live-subtabs">
-          <li class="nav-item"><button type="button" class="nav-link active" data-bs-toggle="tab" data-bs-target="#sub-timer">タイマー</button></li>
-          <li class="nav-item"><button type="button" class="nav-link" data-bs-toggle="tab" data-bs-target="#sub-score">得点</button></li>
-          <li class="nav-item"><button type="button" class="nav-link" data-bs-toggle="tab" data-bs-target="#sub-telop">テロップ操作</button></li>
-        </ul>
-
-        <div class="live-layout">
-          <!-- 左側（デスクトップ）: タイマー + 得点 -->
-          <div class="vstack gap-3">
-            <!-- (3) タイマーセクション：AT表示、一時停止、期間ドロップダウン、攻守交代フラッシュ -->
-<section class="panel-card" id="sub-timer">
-  <div class="panel-head d-flex justify-content-between align-items-center">
-    <span>タイマー</span>
-    <span class="badge bg-dark" id="ctrl-at-badge">AT +0分</span>
-  </div>
-  <div class="p-3 vstack gap-3">
-    <div class="timer-readout" id="ctrl-timer">00:00</div>
-    <div class="timer-main-grid">
-      <button type="button" class="btn btn-success timer-btn-lg" onclick="timerStart()">開始</button>
-      <button type="button" class="btn btn-secondary timer-btn-lg" onclick="timerStop()">一時停止</button>
-    </div>
-    <div class="timer-sub-grid">
-      <div class="dropdown">
-        <button type="button" class="btn btn-outline-dark btn-sm dropdown-toggle w-100" id="btn-period-toggle" data-bs-toggle="dropdown" aria-expanded="false">期間: 1H</button>
-        <ul class="dropdown-menu">
-          <li><button type="button" class="dropdown-item" onclick="selectPeriod('1H')">前半 (1H)</button></li>
-          <li><button type="button" class="dropdown-item" onclick="selectPeriod('2H')">後半 (2H)</button></li>
-          <li><button type="button" class="dropdown-item" onclick="selectPeriod('ET1')">延長前半 (ET1)</button></li>
-          <li><button type="button" class="dropdown-item" onclick="selectPeriod('ET2')">延長後半 (ET2)</button></li>
-          <li><button type="button" class="dropdown-item" onclick="selectPeriod('PK')">PK戦 (PK)</button></li>
+  <!-- 最上部 sticky バー（タブ＋全テロップ非表示） -->
+  <header class="controller-topbar px-3 py-2">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+      <div class="d-flex flex-wrap align-items-center gap-3">
+        <a href="index.html" class="text-white text-decoration-none d-flex align-items-center gap-1 fw-bold">
+          <span class="material-symbols-outlined">sports_soccer</span>
+          <span>テロップ操作</span>
+        </a>
+        <ul class="nav nav-tabs" id="mainTabs" role="tablist">
+          <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="tab-live-btn" data-bs-toggle="tab" data-bs-target="#tab-live" type="button" role="tab">ライブ操作</button>
+          </li>
+          <li class="nav-item" role="presentation">
+            <button class="nav-link" id="tab-players-btn" data-bs-toggle="tab" data-bs-target="#tab-players" type="button" role="tab">選手</button>
+          </li>
+          <li class="nav-item" role="presentation">
+            <button class="nav-link" id="tab-settings-btn" data-bs-toggle="tab" data-bs-target="#tab-settings" type="button" role="tab">試合設定</button>
+          </li>
         </ul>
       </div>
-      <button type="button" class="btn btn-outline-danger btn-sm" onclick="timerReset()">リセット</button>
-      <button type="button" class="btn btn-outline-primary btn-sm" id="btn-swap-flash" onclick="toggleSwap()">攻守交代</button>
-      <button type="button" class="btn btn-outline-dark btn-sm" onclick="changeAT(1)">AT +1</button>
-      <button type="button" class="btn btn-outline-dark btn-sm" onclick="changeAT(-1)">AT -1</button>
-      <button type="button" class="btn btn-outline-dark btn-sm" id="btn-at-toggle" onclick="toggleDisplay('additionalTime')">AT表示</button>
+
+      <button id="btnHideAll" class="btn btn-light border-dark text-dark px-3" type="button">
+        <span class="material-symbols-outlined">visibility_off</span>
+        <span>字幕を隠す</span>
+      </button>
     </div>
-  </div>
-</section>
-
-
-            <section class="panel-card" id="sub-score">
-              <div class="panel-head">得点</div>
-              <div class="p-3 vstack gap-3">
-                <div class="row g-2">
-                  <div class="col-6">
-                    <div class="border rounded p-2">
-                      <div class="fw-bold small mb-1" id="left-team-label">HOME (0)</div>
-                      <div class="d-flex gap-1">
-                        <button type="button" class="btn btn-dark flex-grow-1" onclick="changeScore('left', 1)">＋1</button>
-                        <button type="button" class="btn btn-outline-dark" onclick="changeScore('left', -1)">－1</button>
-                      </div>
-                    </div>
-                  </div>
-                  <div class="col-6">
-                    <div class="border rounded p-2">
-                      <div class="fw-bold small mb-1" id="right-team-label">AWAY (0)</div>
-                      <div class="d-flex gap-1">
-                        <button type="button" class="btn btn-danger flex-grow-1" onclick="changeScore('right', 1)">＋1</button>
-                        <button type="button" class="btn btn-outline-dark" onclick="changeScore('right', -1)">－1</button>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <div class="border rounded p-2 bg-light">
-                  <div class="form-check form-switch mb-2">
-                    <input class="form-check-input" type="checkbox" id="scorer-toggle" onchange="toggleScorerInput()">
-                    <label class="form-check-label small fw-bold" for="scorer-toggle">得点者を入力する（任意）</label>
-                  </div>
-                  <div id="scorer-controls" class="d-none row g-2">
-                    <div class="col-4">
-                      <select class="form-select form-select-sm" id="scorer-team" onchange="populateScorerSelect()">
-                        <option value="home">HOME</option>
-                        <option value="away">AWAY</option>
-                      </select>
-                    </div>
-                    <div class="col-8">
-                      <select class="form-select form-select-sm" id="scorer-player">
-                        <option value="">選手未選択（得点のみ反映）</option>
-                      </select>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </section>
-          </div>
-
-          <!-- 右側（デスクトップ）: テロップ操作 -->
-          <section class="panel-card tab-pane fade show active" id="sub-telop">
-            <div class="panel-head">テロップ操作</div>
-            <div class="p-3">
-              <div class="telop-grid">
-                <button type="button" class="telop-btn" id="t-scoreMini" onclick="toggleDisplay('scoreMini')">左上<br>スコア</button>
-                <button type="button" class="telop-btn" id="t-scoreLarge" onclick="toggleDisplay('scoreLarge')">下部<br>スコア</button>
-                <button type="button" class="telop-btn" id="t-kickoffTitle" onclick="toggleDisplay('kickoffTitle')">キックオフ<br>タイトル</button>
-                <button type="button" class="telop-btn" id="t-broadcastInfo" onclick="toggleDisplay('broadcastInfo')">解説・実況<br>・天候表示</button>
-                <button type="button" class="telop-btn" id="t-lineupHome" onclick="toggleLineup('home')">HOME<br>スタメン</button>
-                <button type="button" class="telop-btn" id="t-lineupAway" onclick="toggleLineup('away')">AWAY<br>スタメン</button>
-                <button type="button" class="telop-btn" id="t-subHome" onclick="toggleSub('home')">HOME<br>選手交代</button>
-                <button type="button" class="telop-btn" id="t-subAway" onclick="toggleSub('away')">AWAY<br>選手交代</button>
-              </div>
-            </div>
-          </section>
-        </div>
-      </div>
-
-      <!-- 選手タブ -->
-      <div class="tab-pane fade" id="tab-players">
-        <div class="panel-card mb-3">
-          <div class="panel-head">選手登録・CSV管理</div>
-          <div class="p-3 d-flex flex-wrap gap-2 align-items-end">
-            <button type="button" class="btn btn-primary" style="background:var(--navy);" data-bs-toggle="modal" data-bs-target="#playerModal">
-              + 選手を追加
-            </button>
-            <div>
-              <label class="form-label small fw-bold mb-1">CSV読み込み (UTF-8)</label>
-              <input type="file" class="form-control" accept=".csv" onchange="importCSV(event)">
-            </div>
-            <button type="button" class="btn btn-outline-dark" onclick="exportSampleCSV()">入力例付きCSV DL</button>
-          </div>
-        </div>
-        <div id="players-list-container"></div>
-      </div>
-
-      <!-- 試合設定タブ -->
-      <div class="tab-pane fade" id="tab-settings">
-        <div class="row g-3">
-          <div class="col-md-6">
-            <div class="panel-card">
-              <div class="panel-head">試合時間・解説・実況・チーム設定</div>
-              <div class="p-3 vstack gap-2">
-                <div class="row g-2">
-                  <div class="col-6"><label class="form-label small fw-bold">前半/後半 (分)</label><input type="number" class="form-control" id="set-half" value="45" onchange="updateField('match/halfMinutes', Number(this.value))"></div>
-                  <div class="col-6"><label class="form-label small fw-bold">延長 (分)</label><input type="number" class="form-control" id="set-et" value="20" onchange="updateField('match/etMinutes', Number(this.value))"></div>
-                </div>
-                <input class="form-control" id="set-title" placeholder="試合タイトル" value="サッカー生中継 試合タイトル" onchange="updateField('match/title', this.value)">
-                <input class="form-control" id="set-venue" placeholder="会場名" value="会場未設定" onchange="updateField('match/venue', this.value)">
-                <input class="form-control" id="set-commentator" placeholder="解説者" onchange="updateField('broadcast/commentator', this.value)">
-                <input class="form-control" id="set-pby" placeholder="実況者" onchange="updateField('broadcast/playByPlay', this.value)">
-                <hr class="my-1">
-                <div class="row g-2 align-items-center">
-                  <div class="col-5"><label class="form-label small mb-0">HOME名 (CSV自動)</label><input class="form-control form-control-sm" id="set-home-name" onchange="updateField('teams/home/name', this.value)"></div>
-                  <div class="col-3"><label class="form-label small mb-0">登録数</label><input type="number" class="form-control form-control-sm" id="set-home-reg" readonly></div>
-                  <div class="col-4"><label class="form-label small mb-0">ベンチ数</label><input type="number" class="form-control form-control-sm" id="set-home-bench" readonly></div>
-                </div>
-                <div class="row g-2 align-items-center">
-                  <div class="col-5"><label class="form-label small mb-0">AWAY名 (CSV自動)</label><input class="form-control form-control-sm" id="set-away-name" onchange="updateField('teams/away/name', this.value)"></div>
-                  <div class="col-3"><label class="form-label small mb-0">登録数</label><input type="number" class="form-control form-control-sm" id="set-away-reg" readonly></div>
-                  <div class="col-4"><label class="form-label small mb-0">ベンチ数</label><input type="number" class="form-control form-control-sm" id="set-away-bench" readonly></div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="col-md-6">
-            <div class="panel-card">
-              <div class="panel-head">天候設定（Open-Meteo自動取得）</div>
-              <div class="p-3 vstack gap-2">
-                <div class="row g-2">
-                  <div class="col"><input type="number" step="0.0001" class="form-control" id="set-lat" value="35.1544"></div>
-                  <div class="col"><input type="number" step="0.0001" class="form-control" id="set-lon" value="136.9665"></div>
-                </div>
-                <button type="button" class="btn btn-primary" style="background:var(--navy);" onclick="fetchWeatherNow()">Open-Meteoで自動取得</button>
-                <input class="form-control" id="set-w-cond" placeholder="天気" onchange="saveManualWeather()">
-                <div class="row g-2">
-                  <div class="col"><input type="number" step="0.1" class="form-control" id="set-w-temp" placeholder="気温(℃)" onchange="saveManualWeather()"></div>
-                  <div class="col"><input type="number" step="0.1" class="form-control" id="set-w-wind" placeholder="風速(m/s)" onchange="saveManualWeather()"></div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </main>
-
-  <!-- 選手入力モーダル -->
-  <div class="modal fade" id="playerModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-lg">
-      <form class="modal-content" onsubmit="addPlayerFromModal(event)">
-        <div class="modal-header" style="background:var(--navy);color:#fff;">
-          <h5 class="modal-title">選手入力</h5>
-          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-        </div>
-        <div class="modal-body row g-2">
-          <div class="col-sm-4"><label class="form-label small fw-bold">チーム</label><select class="form-select" id="pm-team"><option value="home">HOME</option><option value="away">AWAY</option></select></div>
-          <div class="col-sm-4"><label class="form-label small fw-bold">背番号</label><input class="form-control" id="pm-no" required></div>
-          <div class="col-sm-4"><label class="form-label small fw-bold">POS</label><input class="form-control" id="pm-pos" value="MF"></div>
-          <div class="col-sm-6"><label class="form-label small fw-bold">選手名</label><input class="form-control" id="pm-name" required></div>
-          <div class="col-sm-6"><label class="form-label small fw-bold">区分</label><select class="form-select" id="pm-starter"><option value="1">スタメン</option><option value="0">ベンチ</option></select></div>
-          <div class="col-sm-3"><label class="form-label small fw-bold">年齢</label><input type="number" class="form-control" id="pm-age"></div>
-          <div class="col-sm-3"><label class="form-label small fw-bold">学年</label><input class="form-control" id="pm-grade"></div>
-          <div class="col-sm-6"><label class="form-label small fw-bold">出身校・前所属</label><input class="form-control" id="pm-origin"></div>
-          <div class="col-sm-12"><label class="form-label small fw-bold">コメント</label><input class="form-control" id="pm-comment"></div>
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">キャンセル</button>
-          <button type="submit" class="btn btn-primary" style="background:var(--navy);">保存</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
-  <script src="js/firebase-config.js"></script>
-  <script src="js/sync.js"></script>
-  <script src="js/weather.js"></script>
-  <script>
-    (function () {
-      var base = (typeof DEFAULT_STATE !== "undefined") ? DEFAULT_STATE : {
-        match: { title: "サッカー生中継 試合タイトル", venue: "会場未設定", period: "1H", halfMinutes: 45, etMinutes: 20, additionalTime: 0, isSwapped: false },
-        timer: { isRunning: false, elapsedSec: 0, startTimestamp: 0 },
-        teams: {
-          home: { name: "HOME", shortName: "HOM", color: "#22252a", score: 0, registeredCount: 0, benchCount: 0 },
-          away: { name: "AWAY", shortName: "AWY", color: "#5c6066", score: 0, registeredCount: 0, benchCount: 0 }
-        },
-        display: { scoreMini: false, additionalTime: false, scoreLarge: false, kickoffTitle: false, broadcastInfo: false, lineupHome: false, lineupAway: false, goalToast: { visible: false }, sub: { visible: false } },
-        players: { home: [], away: [] },
-        weather: { condition: "---", temp: null, wind: null },
-        broadcast: { commentator: "---", playByPlay: "---" }
-      };
-      var state = JSON.parse(JSON.stringify(base));
-      var selectedIn = { home: "", away: "" };
-      var selectedOut = { home: "", away: "" };
-
-      function applyViewportMode() {
-        var desktop = window.innerWidth > window.innerHeight;
-        document.body.classList.toggle("is-desktop", desktop);
-        document.getElementById("mode-badge").textContent = desktop ? "DESKTOP (1:1超)" : "MOBILE";
-      }
-      window.addEventListener("resize", applyViewportMode);
-      applyViewportMode();
-
-      function showAlert(msg, type) {
-        var box = document.getElementById("alert-box");
-        box.innerHTML = '<div class="alert alert-' + (type || "danger") + ' alert-dismissible py-2" role="alert">' + msg + '<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>';
-      }
-
-      function getRef() {
-        if (typeof telopRef !== "undefined" && telopRef) return telopRef;
-        showAlert("Firebase 接続 (telopRef) が見つかりません。js/firebase-config.js を確認してください。");
-        return null;
-      }
-
-      window.updateField = function (path, val) {
-        var ref = getRef();
-        if (!ref) return Promise.resolve();
-        return ref.child(path).set(val).catch(function (err) {
-          showAlert("送信に失敗しました (" + path + "): " + err.message);
-        });
-      };
-
-      window.timerStart = function () {
-        var ref = getRef();
-        if (!ref || state.timer.isRunning) return;
-        ref.child("timer").update({ isRunning: true, startTimestamp: Date.now() });
-      };
-      window.timerStop = function () {
-        var ref = getRef();
-        if (!ref || !state.timer.isRunning) return;
-        var add = Math.floor((Date.now() - state.timer.startTimestamp) / 1000);
-        ref.child("timer").update({ isRunning: false, elapsedSec: (state.timer.elapsedSec || 0) + add, startTimestamp: 0 });
-      };
-      window.timerReset = function () {
-        var ref = getRef();
-        if (!ref || !confirm("タイマーを 00:00 にリセットしますか？")) return;
-        ref.child("timer").set({ isRunning: false, elapsedSec: 0, startTimestamp: 0 });
-      };
-      window.cyclePeriod = function () {
-        var order = ["1H", "2H", "ET1", "ET2", "PK"];
-        var idx = order.indexOf(state.match.period || "1H");
-        updateField("match/period", order[(idx + 1) % order.length]);
-      };
-      window.changeAT = function (d) {
-        updateField("match/additionalTime", Math.max(0, (state.match.additionalTime || 0) + d));
-      };
-      window.toggleSwap = function () {
-        updateField("match/isSwapped", !state.match.isSwapped);
-      };
-      window.toggleDisplay = function (key) {
-        updateField("display/" + key, !(state.display && state.display[key]));
-      };
-      window.toggleLineup = function (team) {
-        var ref = getRef();
-        if (!ref) return;
-        var cur = !!(state.display && state.display[team === "home" ? "lineupHome" : "lineupAway"]);
-        ref.child("display").update({ lineupHome: team === "home" ? !cur : false, lineupAway: team === "away" ? !cur : false });
-      };
-      window.toggleSub = function (team) {
-        var ref = getRef();
-        if (!ref) return;
-        var cur = !!(state.display && state.display.sub && state.display.sub.visible && state.display.sub.team === team);
-        if (cur) { ref.child("display/sub").update({ visible: false }); return; }
-        if (!selectedIn[team] || !selectedOut[team]) {
-          showAlert("選手タブまたは一覧から IN / OUT の選手を選択してください。", "warning");
-          return;
-        }
-        ref.child("display/sub").set({ visible: true, team: team, inId: selectedIn[team], outId: selectedOut[team] });
-      };
-      window.hideAllTelops = function () {
-        var ref = getRef();
-        if (!ref) return;
-        ref.child("display").update({
-          scoreMini: false, additionalTime: false, scoreLarge: false,
-          kickoffTitle: false, broadcastInfo: false, lineupHome: false, lineupAway: false,
-          "goalToast/visible": false, "playerCard/visible": false, "sub/visible": false
-        });
-      };
-
-      window.toggleScorerInput = function () {
-        var on = document.getElementById("scorer-toggle").checked;
-        document.getElementById("scorer-controls").classList.toggle("d-none", !on);
-        populateScorerSelect();
-      };
-      window.populateScorerSelect = function () {
-        var team = document.getElementById("scorer-team").value;
-        var sel = document.getElementById("scorer-player");
-        var list = (typeof getPlayersArray === "function") ? getPlayersArray(state.players, team) : [];
-        sel.innerHTML = '<option value="">選手未選択（得点のみ反映）</option>' + list.map(function (p) {
-          return '<option value="' + p.id + '">#' + p.no + ' ' + p.name + '</option>';
-        }).join("");
-      };
-      window.changeScore = function (side, delta) {
-        var swapped = !!state.match.isSwapped;
-        var teamKey = (side === "left") ? (swapped ? "away" : "home") : (swapped ? "home" : "away");
-        var next = Math.max(0, (state.teams[teamKey].score || 0) + delta);
-        updateField("teams/" + teamKey + "/score", next);
-
-        if (delta > 0 && document.getElementById("scorer-toggle").checked) {
-          var pid = document.getElementById("scorer-player").value;
-          var list = (typeof getPlayersArray === "function") ? getPlayersArray(state.players, teamKey) : [];
-          var found = list.find(function (p) { return p.id === pid; });
-          var scorerName = found ? ("#" + found.no + " " + found.name) : "---";
-          updateField("display/goalToast", { visible: true, team: teamKey, scorerName: scorerName });
-        }
-      };
-
-      function syncTeamCountsFromPlayers(playersObj) {
-        var ref = getRef();
-        if (!ref) return;
-        var fn = (typeof getPlayersArray === "function") ? getPlayersArray : function () { return []; };
-        ["home", "away"].forEach(function (team) {
-          var arr = fn(playersObj, team);
-          var starters = arr.filter(function (p) { return Number(p.isStarter) === 1; }).length;
-          var bench = arr.length - starters;
-          ref.child("teams/" + team).update({ registeredCount: arr.length, benchCount: bench });
-        });
-      }
-
-      window.addPlayerFromModal = function (e) {
-        e.preventDefault();
-        var team = document.getElementById("pm-team").value;
-        var fn = (typeof getPlayersArray === "function") ? getPlayersArray : function () { return []; };
-        var list = fn(state.players, team).slice();
-        list.push({
-          id: team + "_" + Date.now(),
-          no: document.getElementById("pm-no").value.trim(),
-          pos: document.getElementById("pm-pos").value.trim() || "MF",
-          name: document.getElementById("pm-name").value.trim(),
-          age: document.getElementById("pm-age").value.trim(),
-          grade: document.getElementById("pm-grade").value.trim(),
-          origin: document.getElementById("pm-origin").value.trim(),
-          comment: document.getElementById("pm-comment").value.trim(),
-          goals: 0, yc: 0, rc: 0,
-          isStarter: Number(document.getElementById("pm-starter").value)
-        });
-        updateField("players/" + team, list).then(function () {
-          syncTeamCountsFromPlayers(Object.assign({}, state.players, (function () { var o = {}; o[team] = list; return o; })()));
-        });
-        e.target.reset();
-        var m = bootstrap.Modal.getInstance(document.getElementById("playerModal"));
-        if (m) m.hide();
-      };
-
-      window.exportSampleCSV = function () {
-        var csv = [
-          "team,no,pos,name,age,grade,origin,comment,isStarter",
-          "home,1,GK,山田 太郎,20,3年,名古屋高校,安定したセービング,1",
-          "home,10,FW,佐藤 健太,21,4年,市立学園,決定力が高い,1",
-          "away,9,FW,鈴木 翔,19,2年,東山高校,,1"
-        ].join("\n");
-        var blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-        var a = document.createElement("a");
-        a.href = URL.createObjectURL(blob);
-        a.download = "players_sample.csv";
-        a.click();
-      };
-
-      window.importCSV = function (ev) {
-        var file = ev.target.files[0];
-        if (!file) return;
-        var reader = new FileReader();
-        reader.onload = function (e) {
-          var lines = e.target.result.split(/\r?\n/).filter(function (l) { return l.trim(); });
-          if (lines.length < 2) {
-            showAlert("CSVにデータ行がありません。入力例付きCSVをダウンロードして列構成を確認してください。", "warning");
-            return;
-          }
-          var headers = lines[0].split(",").map(function (s) { return s.trim(); });
-          if (headers.indexOf("name") === -1 || headers.indexOf("no") === -1) {
-            showAlert("CSVヘッダーに no または name 列がありません。1行目を `team,no,pos,name,...` に修正してください。", "danger");
-            return;
-          }
-          var next = { home: [], away: [] };
-          for (var i = 1; i < lines.length; i++) {
-            var cols = lines[i].split(",").map(function (s) { return s.trim(); });
-            var row = {};
-            headers.forEach(function (h, idx) { row[h] = cols[idx] ?? ""; });
-            var t = row.team === "away" ? "away" : "home";
-            next[t].push({
-              id: t + "_" + i + "_" + Date.now(),
-              no: row.no, pos: row.pos || "MF", name: row.name,
-              age: row.age, grade: row.grade, origin: row.origin, comment: row.comment,
-              goals: 0, yc: 0, rc: 0, isStarter: Number(row.isStarter ?? 1)
-            });
-          }
-          updateField("players", next).then(function () {
-            syncTeamCountsFromPlayers(next);
-            showAlert("CSVを反映しました（HOME " + next.home.length + "名 / AWAY " + next.away.length + "名）。", "success");
-          });
-        };
-        reader.readAsText(file, "UTF-8");
-      };
-
-      window.fetchWeatherNow = async function () {
-        if (typeof fetchOpenMeteoWeather !== "function") return;
-        try {
-          var lat = Number(document.getElementById("set-lat").value);
-          var lon = Number(document.getElementById("set-lon").value);
-          var w = await fetchOpenMeteoWeather(lat, lon);
-          await updateField("weather", w);
-          showAlert("天候を更新しました: " + w.condition + " / " + w.temp + "℃", "success");
-        } catch (err) {
-          showAlert("天候取得に失敗しました: " + err.message);
-        }
-      };
-
-      window.saveManualWeather = function () {
-        updateField("weather", {
-          condition: document.getElementById("set-w-cond").value,
-          temp: Number(document.getElementById("set-w-temp").value),
-          wind: Number(document.getElementById("set-w-wind").value),
-          isManual: true
-        });
-      };
-
-      function render() {
-        var m = state.match || {};
-        var d = state.display || {};
-        var leftKey = m.isSwapped ? "away" : "home";
-        var rightKey = m.isSwapped ? "home" : "away";
-
-        document.getElementById("left-team-label").textContent = state.teams[leftKey].name + " (" + (state.teams[leftKey].score ?? 0) + ")";
-        document.getElementById("right-team-label").textContent = state.teams[rightKey].name + " (" + (state.teams[rightKey].score ?? 0) + ")";
-        document.getElementById("btn-period-toggle").textContent = "期間: " + (m.period || "1H");
-
-        ["scoreMini", "scoreLarge", "kickoffTitle", "broadcastInfo", "lineupHome", "lineupAway"].forEach(function (k) {
-          var el = document.getElementById("t-" + k);
-          if (el) el.classList.toggle("is-active", !!d[k]);
-        });
-        document.getElementById("t-subHome").classList.toggle("is-active", !!(d.sub && d.sub.visible && d.sub.team === "home"));
-        document.getElementById("t-subAway").classList.toggle("is-active", !!(d.sub && d.sub.visible && d.sub.team === "away"));
-
-        ["home", "away"].forEach(function (t) {
-          var elName = document.getElementById("set-" + t + "-name");
-          if (elName && document.activeElement !== elName) elName.value = state.teams[t].name || "";
-          document.getElementById("set-" + t + "-reg").value = state.teams[t].registeredCount || 0;
-          document.getElementById("set-" + t + "-bench").value = state.teams[t].benchCount || 0;
-        });
-
-        var fn = (typeof getPlayersArray === "function") ? getPlayersArray : function () { return []; };
-        document.getElementById("players-list-container").innerHTML = ["home", "away"].map(function (team) {
-          var list = fn(state.players, team);
-          return '<div class="panel-card mb-3"><div class="panel-head">' + state.teams[team].name + '（' + list.length + '名）</div><div class="table-responsive"><table class="table table-sm mb-0"><thead><tr><th>No</th><th>POS</th><th>名前</th><th>区分</th><th>交代</th></tr></thead><tbody>' +
-            list.map(function (p) {
-              return '<tr><td>' + p.no + '</td><td>' + p.pos + '</td><td>' + p.name + '</td><td>' + (Number(p.isStarter) === 1 ? "スタメン" : "ベンチ") + '</td><td>' +
-                '<button type="button" class="btn btn-sm btn-outline-success me-1" onclick="selectedIn[\'' + team + '\']=\'' + p.id + '\'">IN</button>' +
-                '<button type="button" class="btn btn-sm btn-outline-danger" onclick="selectedOut[\'' + team + '\']=\'' + p.id + '\'">OUT</button></td></tr>';
-            }).join("") + '</tbody></table></div></div>';
-        }).join("");
-      }
-
-      if (typeof telopRef !== "undefined" && telopRef) {
-        telopRef.on("value", function (snap) {
-          if (!snap.exists()) return;
-          var v = snap.val();
-          state = Object.assign({}, base, v, {
-            match: Object.assign({}, base.match, v.match || {}),
-            timer: Object.assign({}, base.timer, v.timer || {}),
-            weather: Object.assign({}, base.weather, v.weather || {}),
-            broadcast: Object.assign({}, base.broadcast, v.broadcast || {}),
-            teams: {
-              home: Object.assign({}, base.teams.home, (v.teams && v.teams.home) || {}),
-              away: Object.assign({}, base.teams.away, (v.teams && v.teams.away) || {})
-            },
-            display: Object.assign({}, base.display, v.display || {})
-          });
-          render();
-          populateScorerSelect();
-        });
-      }
-
-      setInterval(function () {
-        var el = document.getElementById("ctrl-timer");
-        if (el && typeof calcTimerText === "function") el.textContent = calcTimerText(state.timer);
-      }, 250);
-
-      render();
-    })();
-  </script>
-</body>
-</html>
-<!DOCTYPE html>
-<html lang="ja">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SoccerTelop Controller</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Material+Symbols+Outlined&family=Open+Sans:wght@500;600;700&display=swap" rel="stylesheet">
-  <style>
-    :root {
-      --navy: #223a70;
-      --navy-dark: #16264b;
-      --navy-soft: #eef2f8;
-      --border: #3a4659;
-      --rose-outer: #e95464; /* JIS慣用色名ローズレッド */
-      --rose-inner: #f59aa4; /* 明度+20%相当 */
-      --gray-outer: #7d7d7d; /* JIS慣用色名グレー */
-      --gray-inner: #b8b8b8; /* 明度+20%相当 */
-      --telop-btn-size: 150px; /* 150px〜250pxの範囲で最適化 */
-    }
-
-    *, *::before, *::after { box-sizing: border-box; }
-
-    body {
-      margin: 0;
-      background: #f4f6f9;
-      color: #1a202c;
-      font-family: "Open Sans", "BIZ UDPGothic", sans-serif;
-    }
-
-    .app-header {
-      background: var(--navy);
-      color: #fff;
-      padding: 10px 16px;
-      border-bottom: 2px solid var(--navy-dark);
-      position: sticky;
-      top: 0;
-      z-index: 1020;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .btn {
-      border: 1.5px solid var(--border);
-      font-weight: 700;
-      white-space: normal;
-      line-height: 1.25;
-      min-height: 44px;
-    }
-
-    .nav-pills .nav-link {
-      border: 1.5px solid var(--navy);
-      color: var(--navy);
-      background: #fff;
-      font-weight: 700;
-    }
-    .nav-pills .nav-link.active {
-      background: var(--navy);
-      color: #fff;
-    }
-
-    .panel-card {
-      background: #fff;
-      border: 1.5px solid #cbd5e1;
-      border-radius: 12px;
-      overflow: hidden;
-    }
-    .panel-head {
-      background: var(--navy-soft);
-      color: var(--navy-dark);
-      border-bottom: 1px solid #cbd5e1;
-      padding: 10px 14px;
-      font-weight: 700;
-    }
-
-    /* タイマー */
-    .timer-readout {
-      font-size: 2rem;
-      font-weight: 700;
-      font-variant-numeric: tabular-nums;
-      background: #141619;
-      color: #fff;
-      border: 1.5px solid #141619;
-      border-radius: 8px;
-      padding: 8px 14px;
-      text-align: center;
-    }
-    .timer-main-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 10px;
-    }
-    .timer-btn-lg {
-      min-height: 76px;
-      font-size: 1.25rem;
-    }
-    .timer-sub-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 8px;
-    }
-
-    /* テロップ円形グラデーションボタン（150px基準・最大+100px） */
-    .telop-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(var(--telop-btn-size), 1fr));
-      gap: 12px;
-    }
-    .telop-btn {
-      width: 100%;
-      height: var(--telop-btn-size);
-      border-radius: 16px;
-      border: 2px solid #2b2f36;
-      color: #141619;
-      font-weight: 700;
-      font-size: 0.95rem;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      padding: 8px;
-      background: radial-gradient(circle, var(--gray-inner) 0%, var(--gray-outer) 100%);
-    }
-    .telop-btn.is-active {
-      color: #141619;
-      border-color: #7c1d2b;
-      background: radial-gradient(circle, var(--rose-inner) 0%, var(--rose-outer) 100%);
-    }
-
-    /* 1:1より横長＝デスクトップ配置 */
-    .live-layout {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 16px;
-    }
-    body.is-desktop .live-layout {
-      grid-template-columns: minmax(340px, 460px) minmax(0, 1fr);
-      align-items: start;
-    }
-    body.is-desktop {
-      --telop-btn-size: 170px;
-    }
-    @media (min-width: 1400px) {
-      body.is-desktop { --telop-btn-size: 210px; }
-    }
-  </style>
-</head>
-<body>
-  <header class="app-header">
-    <div class="d-flex align-items-center gap-2">
-      <span class="material-symbols-outlined">sports_soccer</span>
-      <span class="fw-bold">SoccerTelop Controller</span>
-      <span class="badge bg-light text-dark" id="mode-badge">判定中</span>
-    </div>
-    <button type="button" class="btn btn-light text-dark" onclick="hideAllTelops()">
-      <span class="material-symbols-outlined align-middle" style="font-size:18px;">layers_clear</span>
-      字幕を隠す
-    </button>
   </header>
 
-  <main class="container-fluid py-3">
-    <div id="alert-box"></div>
+  <main class="container-fluid py-3 px-3">
+    <div id="syncAlert" class="alert alert-danger d-none py-2 px-3 mb-3" role="alert"></div>
 
-    <ul class="nav nav-pills mb-3 gap-2" role="tablist">
-      <li class="nav-item"><button type="button" class="nav-link active" data-bs-toggle="pill" data-bs-target="#tab-live">ライブ操作</button></li>
-      <li class="nav-item"><button type="button" class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-players">選手</button></li>
-      <li class="nav-item"><button type="button" class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-settings">試合設定</button></li>
-    </ul>
+    <div class="tab-content" id="mainTabContent">
 
-    <div class="tab-content">
-      <!-- ライブ操作 -->
-      <div class="tab-pane fade show active" id="tab-live">
-        <!-- モバイル用サブタブ -->
-        <ul class="nav nav-tabs mb-3 d-flex d-lg-none" id="live-subtabs">
-          <li class="nav-item"><button type="button" class="nav-link active" data-bs-toggle="tab" data-bs-target="#sub-timer">タイマー</button></li>
-          <li class="nav-item"><button type="button" class="nav-link" data-bs-toggle="tab" data-bs-target="#sub-score">得点</button></li>
-          <li class="nav-item"><button type="button" class="nav-link" data-bs-toggle="tab" data-bs-target="#sub-telop">テロップ操作</button></li>
-        </ul>
+      <!-- ============================
+           タブ1: ライブ操作
+           ============================ -->
+      <div class="tab-pane fade show active" id="tab-live" role="tabpanel">
+        <div class="live-pane-grid">
 
-        <div class="live-layout">
-          <!-- 左側（デスクトップ）: タイマー + 得点 -->
-          <div class="vstack gap-3">
-            <section class="panel-card tab-pane fade show active" id="sub-timer">
-              <div class="panel-head">タイマー</div>
-              <div class="p-3 vstack gap-3">
-                <div class="timer-readout" id="ctrl-timer">00:00</div>
-                <div class="timer-main-grid">
-                  <button type="button" class="btn btn-success timer-btn-lg" onclick="timerStart()">開始</button>
-                  <button type="button" class="btn btn-secondary timer-btn-lg" onclick="timerStop()">終了</button>
+          <!-- 左カラム: タイマー・得点 -->
+          <div class="d-flex flex-column gap-3">
+
+            <!-- タイマーカード -->
+            <section class="controller-card">
+              <div class="d-flex align-items-center justify-content-between mb-2">
+                <h2 class="h6 fw-bold mb-0 d-flex align-items-center gap-1">
+                  <span class="material-symbols-outlined text-kon">timer</span>
+                  <span>タイマー</span>
+                </h2>
+                <span id="ctrlAtBadge" class="badge bg-dark text-white tabular-nums fs-6 px-2 py-1">AT +0</span>
+              </div>
+
+              <div class="text-center py-2 mb-2 border rounded bg-light">
+                <div id="ctrlTimerDisplay" class="timer-display tabular-nums">00:00</div>
+                <div id="ctrlPeriodLabel" class="small fw-bold text-secondary">前半</div>
+              </div>
+
+              <div class="d-flex gap-2 justify-content-center mb-3">
+                <button id="btnTimerStart" class="btn btn-kon btn-timer-lg flex-fill" type="button">
+                  <span class="material-symbols-outlined">play_arrow</span>
+                  <span>開始</span>
+                </button>
+                <button id="btnTimerPause" class="btn btn-outline-dark btn-timer-lg flex-fill" type="button">
+                  <span class="material-symbols-outlined">pause</span>
+                  <span>一時停止</span>
+                </button>
+              </div>
+
+              <div class="d-flex flex-wrap gap-2 align-items-center">
+                <select id="selPeriod" class="form-select form-select-sm border-dark" style="width:auto; min-width:96px;" aria-label="期間選択">
+                  <option value="PRE">試合前</option>
+                  <option value="H1">前半</option>
+                  <option value="HT">HT</option>
+                  <option value="H2">後半</option>
+                  <option value="ET1">延前</option>
+                  <option value="ET2">延後</option>
+                  <option value="PK">PK</option>
+                  <option value="FT">終了</option>
+                </select>
+                <button id="btnTimerReset" class="btn btn-outline-dark btn-timer-sm" type="button">リセット</button>
+                <button id="btnSwapSides" class="btn btn-outline-dark btn-timer-sm" type="button">攻守交代</button>
+                <button id="btnAtPlus" class="btn btn-outline-dark btn-timer-sm" type="button">AT+1</button>
+                <button id="btnAtMinus" class="btn btn-outline-dark btn-timer-sm" type="button">AT-1</button>
+                <button id="btnAtToggle" class="btn btn-outline-kon btn-timer-sm" type="button">AT表示: OFF</button>
+              </div>
+            </section>
+
+            <!-- 得点カード -->
+            <section class="controller-card">
+              <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                <h2 class="h6 fw-bold mb-0 d-flex align-items-center gap-1">
+                  <span class="material-symbols-outlined text-kon">scoreboard</span>
+                  <span>得点操作</span>
+                </h2>
+                <div class="form-check form-switch mb-0">
+                  <input class="form-check-input border-dark" type="checkbox" id="chkSelectScorer">
+                  <label class="form-check-label small fw-bold" for="chkSelectScorer">得点者を選択して記録</label>
                 </div>
-                <div class="timer-sub-grid">
-                  <button type="button" class="btn btn-outline-dark btn-sm" id="btn-period-toggle" onclick="cyclePeriod()">前半/後半</button>
-                  <button type="button" class="btn btn-outline-danger btn-sm" onclick="timerReset()">リセット</button>
-                  <button type="button" class="btn btn-outline-primary btn-sm" onclick="toggleSwap()">攻守交代</button>
-                  <button type="button" class="btn btn-outline-dark btn-sm" onclick="changeAT(1)">AT +1</button>
-                  <button type="button" class="btn btn-outline-dark btn-sm" onclick="changeAT(-1)">AT -1</button>
-                  <button type="button" class="btn btn-outline-dark btn-sm" id="btn-at-toggle" onclick="toggleDisplay('additionalTime')">AT表示</button>
+              </div>
+
+              <div class="row g-2">
+                <div class="col-6">
+                  <div class="score-box text-center">
+                    <div id="ctrlHomeName" class="fw-bold small text-truncate mb-1">HOME</div>
+                    <div id="ctrlScoreHome" class="score-num tabular-nums mb-2">0</div>
+                    <select id="selScorerHome" class="form-select form-select-sm mb-2 d-none border-dark" aria-label="HOME得点者"></select>
+                    <div class="d-flex gap-2 justify-content-center">
+                      <button id="btnHomePlus" class="btn btn-kon flex-fill" type="button">＋1</button>
+                      <button id="btnHomeMinus" class="btn btn-outline-dark flex-fill" type="button">－1</button>
+                    </div>
+                  </div>
+                </div>
+                <div class="col-6">
+                  <div class="score-box text-center">
+                    <div id="ctrlAwayName" class="fw-bold small text-truncate mb-1">AWAY</div>
+                    <div id="ctrlScoreAway" class="score-num tabular-nums mb-2">0</div>
+                    <select id="selScorerAway" class="form-select form-select-sm mb-2 d-none border-dark" aria-label="AWAY得点者"></select>
+                    <div class="d-flex gap-2 justify-content-center">
+                      <button id="btnAwayPlus" class="btn btn-kon flex-fill" type="button">＋1</button>
+                      <button id="btnAwayMinus" class="btn btn-outline-dark flex-fill" type="button">－1</button>
+                    </div>
+                  </div>
                 </div>
               </div>
             </section>
 
-            <section class="panel-card tab-pane fade show active" id="sub-score">
-              <div class="panel-head">得点</div>
-              <div class="p-3 vstack gap-3">
-                <div class="row g-2">
-                  <div class="col-6">
-                    <div class="border rounded p-2">
-                      <div class="fw-bold small mb-1" id="left-team-label">HOME (0)</div>
-                      <div class="d-flex gap-1">
-                        <button type="button" class="btn btn-dark flex-grow-1" onclick="changeScore('left', 1)">＋1</button>
-                        <button type="button" class="btn btn-outline-dark" onclick="changeScore('left', -1)">－1</button>
-                      </div>
-                    </div>
-                  </div>
-                  <div class="col-6">
-                    <div class="border rounded p-2">
-                      <div class="fw-bold small mb-1" id="right-team-label">AWAY (0)</div>
-                      <div class="d-flex gap-1">
-                        <button type="button" class="btn btn-danger flex-grow-1" onclick="changeScore('right', 1)">＋1</button>
-                        <button type="button" class="btn btn-outline-dark" onclick="changeScore('right', -1)">－1</button>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <div class="border rounded p-2 bg-light">
-                  <div class="form-check form-switch mb-2">
-                    <input class="form-check-input" type="checkbox" id="scorer-toggle" onchange="toggleScorerInput()">
-                    <label class="form-check-label small fw-bold" for="scorer-toggle">得点者を入力する（任意）</label>
-                  </div>
-                  <div id="scorer-controls" class="d-none row g-2">
-                    <div class="col-4">
-                      <select class="form-select form-select-sm" id="scorer-team" onchange="populateScorerSelect()">
-                        <option value="home">HOME</option>
-                        <option value="away">AWAY</option>
-                      </select>
-                    </div>
-                    <div class="col-8">
-                      <select class="form-select form-select-sm" id="scorer-player">
-                        <option value="">選手未選択（得点のみ反映）</option>
-                      </select>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </section>
           </div>
 
-          <!-- 右側（デスクトップ）: テロップ操作 -->
-          <section class="panel-card tab-pane fade show active" id="sub-telop">
-            <div class="panel-head">テロップ操作</div>
-            <div class="p-3">
-              <div class="telop-grid">
-                <button type="button" class="telop-btn" id="t-scoreMini" onclick="toggleDisplay('scoreMini')">左上<br>スコア</button>
-                <button type="button" class="telop-btn" id="t-scoreLarge" onclick="toggleDisplay('scoreLarge')">下部<br>スコア</button>
-                <button type="button" class="telop-btn" id="t-kickoffTitle" onclick="toggleDisplay('kickoffTitle')">キックオフ<br>タイトル</button>
-                <button type="button" class="telop-btn" id="t-broadcastInfo" onclick="toggleDisplay('broadcastInfo')">解説・実況<br>・天候表示</button>
-                <button type="button" class="telop-btn" id="t-lineupHome" onclick="toggleLineup('home')">HOME<br>スタメン</button>
-                <button type="button" class="telop-btn" id="t-lineupAway" onclick="toggleLineup('away')">AWAY<br>スタメン</button>
-                <button type="button" class="telop-btn" id="t-subHome" onclick="toggleSub('home')">HOME<br>選手交代</button>
-                <button type="button" class="telop-btn" id="t-subAway" onclick="toggleSub('away')">AWAY<br>選手交代</button>
+          <!-- 右カラム: テロップ操作ボタン -->
+          <section class="controller-card">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+              <h2 class="h6 fw-bold mb-0 d-flex align-items-center gap-1">
+                <span class="material-symbols-outlined text-kon">subtitles</span>
+                <span>テロップ操作</span>
+              </h2>
+              <div class="d-flex align-items-center gap-2 small">
+                <label for="telopSizeRange" class="fw-bold text-secondary mb-0">ボタン高さ</label>
+                <input id="telopSizeRange" type="range" min="100" max="150" value="100" class="form-range" style="width:110px;">
+                <span id="telopSizeVal" class="tabular-nums fw-bold">100px</span>
               </div>
+            </div>
+
+            <div class="telop-grid">
+              <button class="btn-telop" data-display-key="topScore" type="button">
+                <span>左上スコア</span>
+                <span class="telop-state">非表示</span>
+              </button>
+              <button class="btn-telop" data-display-key="lowerScore" type="button">
+                <span>下部スコア</span>
+                <span class="telop-state">非表示</span>
+              </button>
+              <button class="btn-telop" data-display-key="kickoffTitle" type="button">
+                <span>キックオフタイトル</span>
+                <span class="telop-state">非表示</span>
+              </button>
+              <button class="btn-telop" data-display-key="broadcastInfo" type="button">
+                <span>解説・実況・天候</span>
+                <span class="telop-state">非表示</span>
+              </button>
+              <button class="btn-telop" data-display-key="lineupHome" type="button">
+                <span>HOMEスタメン</span>
+                <span class="telop-state">非表示</span>
+              </button>
+              <button class="btn-telop" data-display-key="lineupAway" type="button">
+                <span>AWAYスタメン</span>
+                <span class="telop-state">非表示</span>
+              </button>
+              <button class="btn-telop" data-display-key="subHome" type="button">
+                <span>HOME選手交代</span>
+                <span class="telop-state">非表示</span>
+              </button>
+              <button class="btn-telop" data-display-key="subAway" type="button">
+                <span>AWAY選手交代</span>
+                <span class="telop-state">非表示</span>
+              </button>
             </div>
           </section>
+
         </div>
       </div>
 
-      <!-- 選手タブ -->
-      <div class="tab-pane fade" id="tab-players">
-        <div class="panel-card mb-3">
-          <div class="panel-head">選手登録・CSV管理</div>
-          <div class="p-3 d-flex flex-wrap gap-2 align-items-end">
-            <button type="button" class="btn btn-primary" style="background:var(--navy);" data-bs-toggle="modal" data-bs-target="#playerModal">
-              + 選手を追加
-            </button>
-            <div>
-              <label class="form-label small fw-bold mb-1">CSV読み込み (UTF-8)</label>
-              <input type="file" class="form-control" accept=".csv" onchange="importCSV(event)">
+      <!-- ============================
+           タブ2: 選手
+           ============================ -->
+      <div class="tab-pane fade" id="tab-players" role="tabpanel">
+        <div class="controller-card mb-3">
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+            <h2 class="h6 fw-bold mb-0">選手データ管理</h2>
+            <div class="d-flex flex-wrap gap-2">
+              <button id="btnOpenAddPlayer" class="btn btn-kon btn-sm" type="button">
+                <span class="material-symbols-outlined">person_add</span>
+                <span>選手を追加</span>
+              </button>
+              <button id="btnDownloadCsv" class="btn btn-outline-dark btn-sm" type="button">
+                <span class="material-symbols-outlined">download</span>
+                <span>CSV雛形DL</span>
+              </button>
+              <label class="btn btn-outline-dark btn-sm mb-0" style="cursor:pointer;">
+                <span class="material-symbols-outlined">upload</span>
+                <span>UTF-8 CSV取込</span>
+                <input id="inputCsvFile" type="file" accept=".csv,text/csv" class="d-none">
+              </label>
             </div>
-            <button type="button" class="btn btn-outline-dark" onclick="exportSampleCSV()">入力例付きCSV DL</button>
+          </div>
+
+          <div id="csvErrorBox" class="alert alert-warning d-none small mb-3" role="alert"></div>
+
+          <!-- 選手交代 IN/OUT 選択 -->
+          <div class="row g-3 mb-3">
+            <div class="col-12 col-md-6">
+              <div class="border rounded p-3 bg-light">
+                <div class="fw-bold small mb-2">HOME 交代設定</div>
+                <div class="row g-2">
+                  <div class="col-6">
+                    <label class="form-label small mb-1">IN</label>
+                    <select id="selSubHomeIn" class="form-select form-select-sm border-dark"></select>
+                  </div>
+                  <div class="col-6">
+                    <label class="form-label small mb-1">OUT</label>
+                    <select id="selSubHomeOut" class="form-select form-select-sm border-dark"></select>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="col-12 col-md-6">
+              <div class="border rounded p-3 bg-light">
+                <div class="fw-bold small mb-2">AWAY 交代設定</div>
+                <div class="row g-2">
+                  <div class="col-6">
+                    <label class="form-label small mb-1">IN</label>
+                    <select id="selSubAwayIn" class="form-select form-select-sm border-dark"></select>
+                  </div>
+                  <div class="col-6">
+                    <label class="form-label small mb-1">OUT</label>
+                    <select id="selSubAwayOut" class="form-select form-select-sm border-dark"></select>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- チーム別選手一覧 -->
+          <div class="row g-3">
+            <div class="col-12 col-lg-6">
+              <h3 class="h6 fw-bold border-bottom pb-1">HOME 登録選手一覧</h3>
+              <div class="table-responsive">
+                <table class="table table-sm table-bordered align-middle mb-0">
+                  <thead class="table-light">
+                    <tr>
+                      <th style="width:52px;">背番</th>
+                      <th style="width:56px;">POS</th>
+                      <th>選手名</th>
+                      <th style="width:76px;">区分</th>
+                      <th style="width:90px;">操作</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tbodyHomePlayers"></tbody>
+                </table>
+              </div>
+            </div>
+            <div class="col-12 col-lg-6">
+              <h3 class="h6 fw-bold border-bottom pb-1">AWAY 登録選手一覧</h3>
+              <div class="table-responsive">
+                <table class="table table-sm table-bordered align-middle mb-0">
+                  <thead class="table-light">
+                    <tr>
+                      <th style="width:52px;">背番</th>
+                      <th style="width:56px;">POS</th>
+                      <th>選手名</th>
+                      <th style="width:76px;">区分</th>
+                      <th style="width:90px;">操作</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tbodyAwayPlayers"></tbody>
+                </table>
+              </div>
+            </div>
           </div>
         </div>
-        <div id="players-list-container"></div>
       </div>
 
-      <!-- 試合設定タブ -->
-      <div class="tab-pane fade" id="tab-settings">
+      <!-- ============================
+           タブ3: 試合設定
+           ============================ -->
+      <div class="tab-pane fade" id="tab-settings" role="tabpanel">
         <div class="row g-3">
-          <div class="col-md-6">
-            <div class="panel-card">
-              <div class="panel-head">試合時間・解説・実況・チーム設定</div>
-              <div class="p-3 vstack gap-2">
-                <div class="row g-2">
-                  <div class="col-6"><label class="form-label small fw-bold">前半/後半 (分)</label><input type="number" class="form-control" id="set-half" value="45" onchange="updateField('match/halfMinutes', Number(this.value))"></div>
-                  <div class="col-6"><label class="form-label small fw-bold">延長 (分)</label><input type="number" class="form-control" id="set-et" value="20" onchange="updateField('match/etMinutes', Number(this.value))"></div>
+          <div class="col-12 col-lg-6">
+            <div class="controller-card h-100">
+              <h2 class="h6 fw-bold mb-3">試合・放送設定</h2>
+              <div class="row g-2">
+                <div class="col-12">
+                  <label class="form-label small fw-bold">大会名 / タイトル</label>
+                  <input id="setTournament" type="text" class="form-control form-control-sm border-dark">
                 </div>
-                <input class="form-control" id="set-title" placeholder="試合タイトル" value="サッカー生中継 試合タイトル" onchange="updateField('match/title', this.value)">
-                <input class="form-control" id="set-venue" placeholder="会場名" value="会場未設定" onchange="updateField('match/venue', this.value)">
-                <input class="form-control" id="set-commentator" placeholder="解説者" onchange="updateField('broadcast/commentator', this.value)">
-                <input class="form-control" id="set-pby" placeholder="実況者" onchange="updateField('broadcast/playByPlay', this.value)">
-                <hr class="my-1">
-                <div class="row g-2 align-items-center">
-                  <div class="col-5"><label class="form-label small mb-0">HOME名 (CSV自動)</label><input class="form-control form-control-sm" id="set-home-name" onchange="updateField('teams/home/name', this.value)"></div>
-                  <div class="col-3"><label class="form-label small mb-0">登録数</label><input type="number" class="form-control form-control-sm" id="set-home-reg" readonly></div>
-                  <div class="col-4"><label class="form-label small mb-0">ベンチ数</label><input type="number" class="form-control form-control-sm" id="set-home-bench" readonly></div>
+                <div class="col-12 col-md-6">
+                  <label class="form-label small fw-bold">会場</label>
+                  <input id="setVenue" type="text" class="form-control form-control-sm border-dark">
                 </div>
-                <div class="row g-2 align-items-center">
-                  <div class="col-5"><label class="form-label small mb-0">AWAY名 (CSV自動)</label><input class="form-control form-control-sm" id="set-away-name" onchange="updateField('teams/away/name', this.value)"></div>
-                  <div class="col-3"><label class="form-label small mb-0">登録数</label><input type="number" class="form-control form-control-sm" id="set-away-reg" readonly></div>
-                  <div class="col-4"><label class="form-label small mb-0">ベンチ数</label><input type="number" class="form-control form-control-sm" id="set-away-bench" readonly></div>
+                <div class="col-12 col-md-6">
+                  <label class="form-label small fw-bold">キックオフ日時</label>
+                  <input id="setKickoffDate" type="text" class="form-control form-control-sm border-dark" placeholder="例: 2026/12/27 14:00">
                 </div>
+                <div class="col-6">
+                  <label class="form-label small fw-bold">前後半時間 (分)</label>
+                  <input id="setHalfMinutes" type="number" class="form-control form-control-sm border-dark tabular-nums" value="45">
+                </div>
+                <div class="col-6">
+                  <label class="form-label small fw-bold">延長時間 (分)</label>
+                  <input id="setExtraMinutes" type="number" class="form-control form-control-sm border-dark tabular-nums" value="20">
+                </div>
+                <div class="col-6">
+                  <label class="form-label small fw-bold">解説</label>
+                  <input id="setAnalyst" type="text" class="form-control form-control-sm border-dark">
+                </div>
+                <div class="col-6">
+                  <label class="form-label small fw-bold">実況</label>
+                  <input id="setCommentator" type="text" class="form-control form-control-sm border-dark">
+                </div>
+              </div>
+              <div class="mt-3 text-end">
+                <button id="btnSaveMatchSettings" class="btn btn-kon btn-sm" type="button">試合・放送設定を保存</button>
               </div>
             </div>
           </div>
 
-          <div class="col-md-6">
-            <div class="panel-card">
-              <div class="panel-head">天候設定（Open-Meteo自動取得）</div>
-              <div class="p-3 vstack gap-2">
-                <div class="row g-2">
-                  <div class="col"><input type="number" step="0.0001" class="form-control" id="set-lat" value="35.1544"></div>
-                  <div class="col"><input type="number" step="0.0001" class="form-control" id="set-lon" value="136.9665"></div>
+          <div class="col-12 col-lg-6">
+            <div class="controller-card mb-3">
+              <h2 class="h6 fw-bold mb-3">チーム設定（選手データ自動集計）</h2>
+              <div class="row g-3">
+                <div class="col-12 col-md-6">
+                  <div class="border rounded p-2">
+                    <div class="fw-bold small mb-2">HOME</div>
+                    <input id="setHomeName" type="text" class="form-control form-control-sm mb-2 border-dark" placeholder="チーム名">
+                    <input id="setHomeShort" type="text" class="form-control form-control-sm mb-2 border-dark" placeholder="略称 (3〜4文字)">
+                    <input id="setHomeCoach" type="text" class="form-control form-control-sm mb-2 border-dark" placeholder="監督名">
+                    <div class="d-flex align-items-center justify-content-between mb-1">
+                      <label class="small mb-0">バー色</label>
+                      <input id="setHomeColor" type="color" class="form-control form-control-color form-control-sm">
+                    </div>
+                    <div id="statHomeCounts" class="small text-secondary tabular-nums">登録: 0 / ベンチ: 0</div>
+                  </div>
                 </div>
-                <button type="button" class="btn btn-primary" style="background:var(--navy);" onclick="fetchWeatherNow()">Open-Meteoで自動取得</button>
-                <input class="form-control" id="set-w-cond" placeholder="天気" onchange="saveManualWeather()">
-                <div class="row g-2">
-                  <div class="col"><input type="number" step="0.1" class="form-control" id="set-w-temp" placeholder="気温(℃)" onchange="saveManualWeather()"></div>
-                  <div class="col"><input type="number" step="0.1" class="form-control" id="set-w-wind" placeholder="風速(m/s)" onchange="saveManualWeather()"></div>
+                <div class="col-12 col-md-6">
+                  <div class="border rounded p-2">
+                    <div class="fw-bold small mb-2">AWAY</div>
+                    <input id="setAwayName" type="text" class="form-control form-control-sm mb-2 border-dark" placeholder="チーム名">
+                    <input id="setAwayShort" type="text" class="form-control form-control-sm mb-2 border-dark" placeholder="略称 (3〜4文字)">
+                    <input id="setAwayCoach" type="text" class="form-control form-control-sm mb-2 border-dark" placeholder="監督名">
+                    <div class="d-flex align-items-center justify-content-between mb-1">
+                      <label class="small mb-0">バー色</label>
+                      <input id="setAwayColor" type="color" class="form-control form-control-color form-control-sm">
+                    </div>
+                    <div id="statAwayCounts" class="small text-secondary tabular-nums">登録: 0 / ベンチ: 0</div>
+                  </div>
+                </div>
+              </div>
+              <div class="mt-3 text-end">
+                <button id="btnSaveTeamSettings" class="btn btn-kon btn-sm" type="button">チーム設定を保存</button>
+              </div>
+            </div>
+
+            <div class="controller-card">
+              <h2 class="h6 fw-bold mb-2">天候設定（Open-Meteo連携）</h2>
+              <div class="row g-2">
+                <div class="col-4">
+                  <label class="form-label small fw-bold">モード</label>
+                  <select id="setWeatherMode" class="form-select form-select-sm border-dark">
+                    <option value="auto">自動取得</option>
+                    <option value="manual">手動上書き</option>
+                  </select>
+                </div>
+                <div class="col-4">
+                  <label class="form-label small fw-bold">緯度</label>
+                  <input id="setWeatherLat" type="number" step="0.001" class="form-control form-control-sm border-dark tabular-nums" value="35.158">
+                </div>
+                <div class="col-4">
+                  <label class="form-label small fw-bold">経度</label>
+                  <input id="setWeatherLon" type="number" step="0.001" class="form-control form-control-sm border-dark tabular-nums" value="136.968">
+                </div>
+                <div class="col-12">
+                  <label class="form-label small fw-bold">手動天候テキスト</label>
+                  <input id="setWeatherManual" type="text" class="form-control form-control-sm border-dark" placeholder="例: 晴れ / 14℃ / 弱風">
+                </div>
+              </div>
+              <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-2">
+                <span id="weatherCurrentPreview" class="small text-secondary tabular-nums">現在値: ---</span>
+                <div class="d-flex gap-2">
+                  <button id="btnFetchWeather" class="btn btn-outline-dark btn-sm" type="button">Open-Meteo取得</button>
+                  <button id="btnSaveWeather" class="btn btn-kon btn-sm" type="button">天候設定を保存</button>
                 </div>
               </div>
             </div>
           </div>
         </div>
       </div>
+
     </div>
   </main>
 
-  <!-- 選手入力モーダル -->
+  <!-- 選手追加モーダル -->
   <div class="modal fade" id="playerModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-lg">
-      <form class="modal-content" onsubmit="addPlayerFromModal(event)">
-        <div class="modal-header" style="background:var(--navy);color:#fff;">
-          <h5 class="modal-title">選手入力</h5>
-          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold">選手登録</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="閉じる"></button>
         </div>
-        <div class="modal-body row g-2">
-          <div class="col-sm-4"><label class="form-label small fw-bold">チーム</label><select class="form-select" id="pm-team"><option value="home">HOME</option><option value="away">AWAY</option></select></div>
-          <div class="col-sm-4"><label class="form-label small fw-bold">背番号</label><input class="form-control" id="pm-no" required></div>
-          <div class="col-sm-4"><label class="form-label small fw-bold">POS</label><input class="form-control" id="pm-pos" value="MF"></div>
-          <div class="col-sm-6"><label class="form-label small fw-bold">選手名</label><input class="form-control" id="pm-name" required></div>
-          <div class="col-sm-6"><label class="form-label small fw-bold">区分</label><select class="form-select" id="pm-starter"><option value="1">スタメン</option><option value="0">ベンチ</option></select></div>
-          <div class="col-sm-3"><label class="form-label small fw-bold">年齢</label><input type="number" class="form-control" id="pm-age"></div>
-          <div class="col-sm-3"><label class="form-label small fw-bold">学年</label><input class="form-control" id="pm-grade"></div>
-          <div class="col-sm-6"><label class="form-label small fw-bold">出身校・前所属</label><input class="form-control" id="pm-origin"></div>
-          <div class="col-sm-12"><label class="form-label small fw-bold">コメント</label><input class="form-control" id="pm-comment"></div>
+        <div class="modal-body">
+          <div class="row g-2">
+            <div class="col-6">
+              <label class="form-label small fw-bold">チーム</label>
+              <select id="modalTeam" class="form-select form-select-sm border-dark">
+                <option value="home">HOME</option>
+                <option value="away">AWAY</option>
+              </select>
+            </div>
+            <div class="col-6">
+              <label class="form-label small fw-bold">区分</label>
+              <select id="modalRole" class="form-select form-select-sm border-dark">
+                <option value="starter">スタメン</option>
+                <option value="bench">ベンチ</option>
+              </select>
+            </div>
+            <div class="col-4">
+              <label class="form-label small fw-bold">背番号</label>
+              <input id="modalNumber" type="number" class="form-control form-control-sm border-dark tabular-nums" min="1" max="99">
+            </div>
+            <div class="col-4">
+              <label class="form-label small fw-bold">POS</label>
+              <select id="modalPos" class="form-select form-select-sm border-dark">
+                <option value="GK">GK</option>
+                <option value="DF">DF</option>
+                <option value="MF">MF</option>
+                <option value="FW">FW</option>
+              </select>
+            </div>
+            <div class="col-4">
+              <label class="form-label small fw-bold">備考</label>
+              <input id="modalNote" type="text" class="form-control form-control-sm border-dark">
+            </div>
+            <div class="col-12">
+              <label class="form-label small fw-bold">選手名</label>
+              <input id="modalName" type="text" class="form-control form-control-sm border-dark" placeholder="例: 山田 太郎">
+            </div>
+          </div>
         </div>
         <div class="modal-footer">
-          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">キャンセル</button>
-          <button type="submit" class="btn btn-primary" style="background:var(--navy);">保存</button>
+          <button type="button" class="btn btn-outline-dark btn-sm" data-bs-dismiss="modal">キャンセル</button>
+          <button id="btnModalSavePlayer" type="button" class="btn btn-kon btn-sm">登録する</button>
         </div>
-      </form>
+      </div>
     </div>
   </div>
 
+  <!-- Bootstrap & Firebase compat SDK 9.23.0 -->
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
   <script src="js/firebase-config.js"></script>
   <script src="js/sync.js"></script>
   <script src="js/weather.js"></script>
+
   <script>
-    (function () {
-      var base = (typeof DEFAULT_STATE !== "undefined") ? DEFAULT_STATE : {
-        match: { title: "サッカー生中継 試合タイトル", venue: "会場未設定", period: "1H", halfMinutes: 45, etMinutes: 20, additionalTime: 0, isSwapped: false },
-        timer: { isRunning: false, elapsedSec: 0, startTimestamp: 0 },
-        teams: {
-          home: { name: "HOME", shortName: "HOM", color: "#22252a", score: 0, registeredCount: 0, benchCount: 0 },
-          away: { name: "AWAY", shortName: "AWY", color: "#5c6066", score: 0, registeredCount: 0, benchCount: 0 }
-        },
-        display: { scoreMini: false, additionalTime: false, scoreLarge: false, kickoffTitle: false, broadcastInfo: false, lineupHome: false, lineupAway: false, goalToast: { visible: false }, sub: { visible: false } },
-        players: { home: [], away: [] },
-        weather: { condition: "---", temp: null, wind: null },
-        broadcast: { commentator: "---", playByPlay: "---" }
-      };
-      var state = JSON.parse(JSON.stringify(base));
-      var selectedIn = { home: "", away: "" };
-      var selectedOut = { home: "", away: "" };
+    let currentState = JSON.parse(JSON.stringify(DEFAULT_STATE));
+    const playerModal = new bootstrap.Modal(document.getElementById("playerModal"));
 
-      function applyViewportMode() {
-        var desktop = window.innerWidth > window.innerHeight;
-        document.body.classList.toggle("is-desktop", desktop);
-        document.getElementById("mode-badge").textContent = desktop ? "DESKTOP (1:1超)" : "MOBILE";
+    // デスクトップ判定: window.innerWidth > window.innerHeight
+    function updateLayoutMode() {
+      document.body.classList.toggle("is-desktop", window.innerWidth > window.innerHeight);
+    }
+    window.addEventListener("resize", updateLayoutMode);
+    updateLayoutMode();
+
+    // エラー表示ヘルパー
+    function showSyncAlert(msg) {
+      const box = document.getElementById("syncAlert");
+      if (!msg) {
+        box.classList.add("d-none");
+        box.textContent = "";
+        return;
       }
-      window.addEventListener("resize", applyViewportMode);
-      applyViewportMode();
+      box.textContent = msg;
+      box.classList.remove("d-none");
+    }
 
-      function showAlert(msg, type) {
-        var box = document.getElementById("alert-box");
-        box.innerHTML = '<div class="alert alert-' + (type || "danger") + ' alert-dismissible py-2" role="alert">' + msg + '<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>';
+    // updateField: telopRef検証・Promise待機・失敗時アラート表示
+    async function updateField(path, value) {
+      if (!window.telopRef) {
+        showSyncAlert("Firebase (telopRef) が初期化されていません。js/firebase-config.js を確認してください。");
+        return false;
       }
-
-      function getRef() {
-        if (typeof telopRef !== "undefined" && telopRef) return telopRef;
-        showAlert("Firebase 接続 (telopRef) が見つかりません。js/firebase-config.js を確認してください。");
-        return null;
+      try {
+        await window.telopRef.child(path).set(value);
+        showSyncAlert("");
+        return true;
+      } catch (err) {
+        showSyncAlert(`Firebase更新失敗 (${path}): ${err.message || err}`);
+        return false;
       }
+    }
 
-      window.updateField = function (path, val) {
-        var ref = getRef();
-        if (!ref) return Promise.resolve();
-        return ref.child(path).set(val).catch(function (err) {
-          showAlert("送信に失敗しました (" + path + "): " + err.message);
+    // 入力中フォームは再描画で上書きしない
+    function setInputSafe(id, value) {
+      const el = document.getElementById(id);
+      if (!el || document.activeElement === el) return;
+      el.value = value !== undefined && value !== null ? value : "";
+    }
+
+    function fillPlayerSelect(selectId, players, selectedVal, includeEmpty = true) {
+      const el = document.getElementById(selectId);
+      if (!el || document.activeElement === el) return;
+      el.innerHTML = includeEmpty ? `<option value="">未選択</option>` : "";
+      players.forEach((p) => {
+        const opt = document.createElement("option");
+        opt.value = p.id;
+        opt.textContent = `${p.number} ${p.name} (${p.position || "-"})`;
+        if (String(p.id) === String(selectedVal)) opt.selected = true;
+        el.appendChild(opt);
+      });
+    }
+
+    function renderPlayersTable(tbodyId, side, players) {
+      const tbody = document.getElementById(tbodyId);
+      tbody.innerHTML = "";
+      players.forEach((p) => {
+        const tr = document.createElement("tr");
+        const roleLabel = p.role === "starter" ? "スタメン" : "ベンチ";
+        tr.innerHTML = `
+          <td class="tabular-nums text-center">${safeText(p.number)}</td>
+          <td class="text-center">${safeText(p.position)}</td>
+          <td>${safeText(p.name)}</td>
+          <td class="text-center">${roleLabel}</td>
+          <td class="text-center">
+            <button class="btn btn-outline-danger btn-sm py-0 px-2" data-del-team="${side}" data-del-id="${p.id}" type="button">削除</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+      tbody.querySelectorAll("[data-del-id]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          updateField(`players/${btn.dataset.delTeam}/${btn.dataset.delId}`, null);
         });
-      };
+      });
+    }
 
-      window.timerStart = function () {
-        var ref = getRef();
-        if (!ref || state.timer.isRunning) return;
-        ref.child("timer").update({ isRunning: true, startTimestamp: Date.now() });
-      };
-      window.timerStop = function () {
-        var ref = getRef();
-        if (!ref || !state.timer.isRunning) return;
-        var add = Math.floor((Date.now() - state.timer.startTimestamp) / 1000);
-        ref.child("timer").update({ isRunning: false, elapsedSec: (state.timer.elapsedSec || 0) + add, startTimestamp: 0 });
-      };
-      window.timerReset = function () {
-        var ref = getRef();
-        if (!ref || !confirm("タイマーを 00:00 にリセットしますか？")) return;
-        ref.child("timer").set({ isRunning: false, elapsedSec: 0, startTimestamp: 0 });
-      };
-      window.cyclePeriod = function () {
-        var order = ["1H", "2H", "ET1", "ET2", "PK"];
-        var idx = order.indexOf(state.match.period || "1H");
-        updateField("match/period", order[(idx + 1) % order.length]);
-      };
-      window.changeAT = function (d) {
-        updateField("match/additionalTime", Math.max(0, (state.match.additionalTime || 0) + d));
-      };
-      window.toggleSwap = function () {
-        updateField("match/isSwapped", !state.match.isSwapped);
-      };
-      window.toggleDisplay = function (key) {
-        updateField("display/" + key, !(state.display && state.display[key]));
-      };
-      window.toggleLineup = function (team) {
-        var ref = getRef();
-        if (!ref) return;
-        var cur = !!(state.display && state.display[team === "home" ? "lineupHome" : "lineupAway"]);
-        ref.child("display").update({ lineupHome: team === "home" ? !cur : false, lineupAway: team === "away" ? !cur : false });
-      };
-      window.toggleSub = function (team) {
-        var ref = getRef();
-        if (!ref) return;
-        var cur = !!(state.display && state.display.sub && state.display.sub.visible && state.display.sub.team === team);
-        if (cur) { ref.child("display/sub").update({ visible: false }); return; }
-        if (!selectedIn[team] || !selectedOut[team]) {
-          showAlert("選手タブまたは一覧から IN / OUT の選手を選択してください。", "warning");
-          return;
+    function renderController(s) {
+      const m = s.match || {};
+      const t = s.teams || {};
+      const home = t.home || {};
+      const away = t.away || {};
+      const tm = s.timer || {};
+      const d = s.display || {};
+      const sel = s.selection || {};
+      const w = s.weather || {};
+
+      // タイマー関連
+      document.getElementById("ctrlAtBadge").textContent = `AT +${Number(tm.addedTime) || 0}`;
+      document.getElementById("ctrlPeriodLabel").textContent = PERIOD_LABELS[m.period] || "---";
+      setInputSafe("selPeriod", m.period || "H1");
+      document.getElementById("btnAtToggle").textContent = `AT表示: ${tm.showAddedTime ? "ON" : "OFF"}`;
+
+      // 得点
+      document.getElementById("ctrlHomeName").textContent = home.name || "HOME";
+      document.getElementById("ctrlAwayName").textContent = away.name || "AWAY";
+      document.getElementById("ctrlScoreHome").textContent = m.scoreHome || 0;
+      document.getElementById("ctrlScoreAway").textContent = m.scoreAway || 0;
+
+      // テロップボタン状態
+      document.querySelectorAll("[data-display-key]").forEach((btn) => {
+        const key = btn.dataset.displayKey;
+        const active = Boolean(d[key]);
+        btn.classList.toggle("active", active);
+        const stateEl = btn.querySelector(".telop-state");
+        if (stateEl) stateEl.textContent = active ? "表示中" : "非表示";
+      });
+
+      // 選手配列
+      const homePlayers = getPlayersArray((s.players || {}).home);
+      const awayPlayers = getPlayersArray((s.players || {}).away);
+      fillPlayerSelect("selScorerHome", homePlayers, "");
+      fillPlayerSelect("selScorerAway", awayPlayers, "");
+      fillPlayerSelect("selSubHomeIn", homePlayers, sel.subHomeIn);
+      fillPlayerSelect("selSubHomeOut", homePlayers, sel.subHomeOut);
+      fillPlayerSelect("selSubAwayIn", awayPlayers, sel.subAwayIn);
+      fillPlayerSelect("selSubAwayOut", awayPlayers, sel.subAwayOut);
+      renderPlayersTable("tbodyHomePlayers", "home", homePlayers);
+      renderPlayersTable("tbodyAwayPlayers", "away", awayPlayers);
+
+      // 自動集計（登録数・ベンチ数）
+      const homeBench = homePlayers.filter((p) => p.role !== "starter").length;
+      const awayBench = awayPlayers.filter((p) => p.role !== "starter").length;
+      document.getElementById("statHomeCounts").textContent = `登録: ${homePlayers.length} / ベンチ: ${homeBench}`;
+      document.getElementById("statAwayCounts").textContent = `登録: ${awayPlayers.length} / ベンチ: ${awayBench}`;
+
+      // 設定フォーム
+      setInputSafe("setTournament", m.tournament);
+      setInputSafe("setVenue", m.venue);
+      setInputSafe("setKickoffDate", m.kickoffDate);
+      setInputSafe("setHalfMinutes", m.halfMinutes || 45);
+      setInputSafe("setExtraMinutes", m.extraMinutes || 20);
+      setInputSafe("setAnalyst", m.analyst);
+      setInputSafe("setCommentator", m.commentator);
+
+      setInputSafe("setHomeName", home.name);
+      setInputSafe("setHomeShort", home.shortName);
+      setInputSafe("setHomeCoach", home.coach);
+      setInputSafe("setHomeColor", home.color || "#223a70");
+      setInputSafe("setAwayName", away.name);
+      setInputSafe("setAwayShort", away.shortName);
+      setInputSafe("setAwayCoach", away.coach);
+      setInputSafe("setAwayColor", away.color || "#6b7280");
+
+      setInputSafe("setWeatherMode", w.mode || "auto");
+      setInputSafe("setWeatherLat", w.latitude ?? 35.158);
+      setInputSafe("setWeatherLon", w.longitude ?? 136.968);
+      setInputSafe("setWeatherManual", w.manualText);
+      document.getElementById("weatherCurrentPreview").textContent = `現在値: ${getEffectiveWeatherText(w)}`;
+    }
+
+    // 250msローカルタイマー描画
+    setInterval(() => {
+      document.getElementById("ctrlTimerDisplay").textContent = calcTimerText(currentState.timer);
+    }, 250);
+
+    // 購読
+    if (window.telopRef) {
+      window.telopRef.on("value", (snap) => {
+        const val = snap.val();
+        if (val) {
+          currentState = val;
+          renderController(currentState);
         }
-        ref.child("display/sub").set({ visible: true, team: team, inId: selectedIn[team], outId: selectedOut[team] });
-      };
-      window.hideAllTelops = function () {
-        var ref = getRef();
-        if (!ref) return;
-        ref.child("display").update({
-          scoreMini: false, additionalTime: false, scoreLarge: false,
-          kickoffTitle: false, broadcastInfo: false, lineupHome: false, lineupAway: false,
-          "goalToast/visible": false, "playerCard/visible": false, "sub/visible": false
-        });
-      };
+      });
+    } else {
+      renderController(currentState);
+    }
 
-      window.toggleScorerInput = function () {
-        var on = document.getElementById("scorer-toggle").checked;
-        document.getElementById("scorer-controls").classList.toggle("d-none", !on);
-        populateScorerSelect();
-      };
-      window.populateScorerSelect = function () {
-        var team = document.getElementById("scorer-team").value;
-        var sel = document.getElementById("scorer-player");
-        var list = (typeof getPlayersArray === "function") ? getPlayersArray(state.players, team) : [];
-        sel.innerHTML = '<option value="">選手未選択（得点のみ反映）</option>' + list.map(function (p) {
-          return '<option value="' + p.id + '">#' + p.no + ' ' + p.name + '</option>';
-        }).join("");
-      };
-      window.changeScore = function (side, delta) {
-        var swapped = !!state.match.isSwapped;
-        var teamKey = (side === "left") ? (swapped ? "away" : "home") : (swapped ? "home" : "away");
-        var next = Math.max(0, (state.teams[teamKey].score || 0) + delta);
-        updateField("teams/" + teamKey + "/score", next);
+    // イベント: 字幕を隠す
+    document.getElementById("btnHideAll").addEventListener("click", () => {
+      updateField("display", {
+        topScore: false,
+        lowerScore: false,
+        kickoffTitle: false,
+        broadcastInfo: false,
+        lineupHome: false,
+        lineupAway: false,
+        subHome: false,
+        subAway: false,
+        playerCard: false
+      });
+    });
 
-        if (delta > 0 && document.getElementById("scorer-toggle").checked) {
-          var pid = document.getElementById("scorer-player").value;
-          var list = (typeof getPlayersArray === "function") ? getPlayersArray(state.players, teamKey) : [];
-          var found = list.find(function (p) { return p.id === pid; });
-          var scorerName = found ? ("#" + found.no + " " + found.name) : "---";
-          updateField("display/goalToast", { visible: true, team: teamKey, scorerName: scorerName });
-        }
-      };
+    // タイマー操作
+    document.getElementById("btnTimerStart").addEventListener("click", () => {
+      const tm = currentState.timer || {};
+      if (tm.running) return;
+      updateField("timer", {
+        ...tm,
+        running: true,
+        startTimestamp: Date.now(),
+        baseSeconds: Number(tm.baseSeconds) || 0
+      });
+    });
 
-      function syncTeamCountsFromPlayers(playersObj) {
-        var ref = getRef();
-        if (!ref) return;
-        var fn = (typeof getPlayersArray === "function") ? getPlayersArray : function () { return []; };
-        ["home", "away"].forEach(function (team) {
-          var arr = fn(playersObj, team);
-          var starters = arr.filter(function (p) { return Number(p.isStarter) === 1; }).length;
-          var bench = arr.length - starters;
-          ref.child("teams/" + team).update({ registeredCount: arr.length, benchCount: bench });
-        });
+    document.getElementById("btnTimerPause").addEventListener("click", () => {
+      const tm = currentState.timer || {};
+      if (!tm.running) return;
+      const elapsed = calcTimerSeconds(tm);
+      updateField("timer", {
+        ...tm,
+        running: false,
+        startTimestamp: 0,
+        baseSeconds: elapsed
+      });
+    });
+
+    document.getElementById("btnTimerReset").addEventListener("click", () => {
+      const tm = currentState.timer || {};
+      updateField("timer", {
+        ...tm,
+        running: false,
+        startTimestamp: 0,
+        baseSeconds: 0
+      });
+    });
+
+    document.getElementById("selPeriod").addEventListener("change", (e) => {
+      updateField("match/period", e.target.value);
+    });
+
+    document.getElementById("btnSwapSides").addEventListener("click", (e) => {
+      const btn = e.currentTarget;
+      btn.classList.remove("swap-flashing");
+      void btn.offsetWidth;
+      btn.classList.add("swap-flashing");
+      updateField("match/swapped", !(currentState.match && currentState.match.swapped));
+    });
+
+    document.getElementById("btnAtPlus").addEventListener("click", () => {
+      const cur = Number((currentState.timer || {}).addedTime) || 0;
+      updateField("timer/addedTime", cur + 1);
+    });
+
+    document.getElementById("btnAtMinus").addEventListener("click", () => {
+      const cur = Number((currentState.timer || {}).addedTime) || 0;
+      updateField("timer/addedTime", Math.max(0, cur - 1));
+    });
+
+    document.getElementById("btnAtToggle").addEventListener("click", () => {
+      const cur = Boolean((currentState.timer || {}).showAddedTime);
+      updateField("timer/showAddedTime", !cur);
+    });
+
+    // 得点操作（得点時は match/goalEvents/{team} に追記、GOALポップアップなし）
+    document.getElementById("chkSelectScorer").addEventListener("change", (e) => {
+      document.getElementById("selScorerHome").classList.toggle("d-none", !e.target.checked);
+      document.getElementById("selScorerAway").classList.toggle("d-none", !e.target.checked);
+    });
+
+    async function addGoal(team) {
+      const key = team === "home" ? "scoreHome" : "scoreAway";
+      const cur = Number((currentState.match || {})[key]) || 0;
+      await updateField(`match/${key}`, cur + 1);
+
+      const useScorer = document.getElementById("chkSelectScorer").checked;
+      let playerName = "GOAL";
+      if (useScorer) {
+        const selId = document.getElementById(team === "home" ? "selScorerHome" : "selScorerAway").value;
+        const players = getPlayersArray((currentState.players || {})[team]);
+        const found = players.find((p) => String(p.id) === String(selId));
+        if (found) playerName = found.name;
       }
 
-      window.addPlayerFromModal = function (e) {
-        e.preventDefault();
-        var team = document.getElementById("pm-team").value;
-        var fn = (typeof getPlayersArray === "function") ? getPlayersArray : function () { return []; };
-        var list = fn(state.players, team).slice();
-        list.push({
-          id: team + "_" + Date.now(),
-          no: document.getElementById("pm-no").value.trim(),
-          pos: document.getElementById("pm-pos").value.trim() || "MF",
-          name: document.getElementById("pm-name").value.trim(),
-          age: document.getElementById("pm-age").value.trim(),
-          grade: document.getElementById("pm-grade").value.trim(),
-          origin: document.getElementById("pm-origin").value.trim(),
-          comment: document.getElementById("pm-comment").value.trim(),
-          goals: 0, yc: 0, rc: 0,
-          isStarter: Number(document.getElementById("pm-starter").value)
-        });
-        updateField("players/" + team, list).then(function () {
-          syncTeamCountsFromPlayers(Object.assign({}, state.players, (function () { var o = {}; o[team] = list; return o; })()));
-        });
-        e.target.reset();
-        var m = bootstrap.Modal.getInstance(document.getElementById("playerModal"));
-        if (m) m.hide();
-      };
+      const evId = `g_${Date.now()}`;
+      const timeStr = `${Math.floor(calcTimerSeconds(currentState.timer) / 60)}'`;
+      await updateField(`match/goalEvents/${team}/${evId}`, {
+        playerName,
+        time: timeStr,
+        timestamp: Date.now()
+      });
+    }
 
-      window.exportSampleCSV = function () {
-        var csv = [
-          "team,no,pos,name,age,grade,origin,comment,isStarter",
-          "home,1,GK,山田 太郎,20,3年,名古屋高校,安定したセービング,1",
-          "home,10,FW,佐藤 健太,21,4年,市立学園,決定力が高い,1",
-          "away,9,FW,鈴木 翔,19,2年,東山高校,,1"
-        ].join("\n");
-        var blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-        var a = document.createElement("a");
-        a.href = URL.createObjectURL(blob);
-        a.download = "players_sample.csv";
-        a.click();
-      };
+    function minusGoal(team) {
+      const key = team === "home" ? "scoreHome" : "scoreAway";
+      const cur = Number((currentState.match || {})[key]) || 0;
+      updateField(`match/${key}`, Math.max(0, cur - 1));
+    }
 
-      window.importCSV = function (ev) {
-        var file = ev.target.files[0];
-        if (!file) return;
-        var reader = new FileReader();
-        reader.onload = function (e) {
-          var lines = e.target.result.split(/\r?\n/).filter(function (l) { return l.trim(); });
-          if (lines.length < 2) {
-            showAlert("CSVにデータ行がありません。入力例付きCSVをダウンロードして列構成を確認してください。", "warning");
-            return;
-          }
-          var headers = lines[0].split(",").map(function (s) { return s.trim(); });
-          if (headers.indexOf("name") === -1 || headers.indexOf("no") === -1) {
-            showAlert("CSVヘッダーに no または name 列がありません。1行目を `team,no,pos,name,...` に修正してください。", "danger");
-            return;
-          }
-          var next = { home: [], away: [] };
-          for (var i = 1; i < lines.length; i++) {
-            var cols = lines[i].split(",").map(function (s) { return s.trim(); });
-            var row = {};
-            headers.forEach(function (h, idx) { row[h] = cols[idx] ?? ""; });
-            var t = row.team === "away" ? "away" : "home";
-            next[t].push({
-              id: t + "_" + i + "_" + Date.now(),
-              no: row.no, pos: row.pos || "MF", name: row.name,
-              age: row.age, grade: row.grade, origin: row.origin, comment: row.comment,
-              goals: 0, yc: 0, rc: 0, isStarter: Number(row.isStarter ?? 1)
-            });
-          }
-          updateField("players", next).then(function () {
-            syncTeamCountsFromPlayers(next);
-            showAlert("CSVを反映しました（HOME " + next.home.length + "名 / AWAY " + next.away.length + "名）。", "success");
-          });
-        };
-        reader.readAsText(file, "UTF-8");
-      };
+    document.getElementById("btnHomePlus").addEventListener("click", () => addGoal("home"));
+    document.getElementById("btnHomeMinus").addEventListener("click", () => minusGoal("home"));
+    document.getElementById("btnAwayPlus").addEventListener("click", () => addGoal("away"));
+    document.getElementById("btnAwayMinus").addEventListener("click", () => minusGoal("away"));
 
-      window.fetchWeatherNow = async function () {
-        if (typeof fetchOpenMeteoWeather !== "function") return;
+    // テロップボタン切替 & 高さスライダー
+    document.querySelectorAll("[data-display-key]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const key = btn.dataset.displayKey;
+        const cur = Boolean((currentState.display || {})[key]);
+        updateField(`display/${key}`, !cur);
+      });
+    });
+
+    document.getElementById("telopSizeRange").addEventListener("input", (e) => {
+      const v = `${e.target.value}px`;
+      document.documentElement.style.setProperty("--telop-btn-size", v);
+      document.getElementById("telopSizeVal").textContent = v;
+    });
+
+    // 交代セレクタ連動
+    ["selSubHomeIn", "selSubHomeOut", "selSubAwayIn", "selSubAwayOut"].forEach((id) => {
+      document.getElementById(id).addEventListener("change", (e) => {
+        const field = id.replace("sel", "");
+        const key = field.charAt(0).toLowerCase() + field.slice(1);
+        updateField(`selection/${key}`, e.target.value);
+      });
+    });
+
+    // 選手モーダル
+    document.getElementById("btnOpenAddPlayer").addEventListener("click", () => {
+      document.getElementById("modalNumber").value = "";
+      document.getElementById("modalName").value = "";
+      document.getElementById("modalNote").value = "";
+      playerModal.show();
+    });
+
+    document.getElementById("btnModalSavePlayer").addEventListener("click", async () => {
+      const team = document.getElementById("modalTeam").value;
+      const role = document.getElementById("modalRole").value;
+      const number = Number(document.getElementById("modalNumber").value);
+      const position = document.getElementById("modalPos").value;
+      const name = document.getElementById("modalName").value.trim();
+      const note = document.getElementById("modalNote").value.trim();
+
+      if (!name) {
+        alert("選手名を入力してください。");
+        return;
+      }
+      const id = `p_${Date.now()}`;
+      await updateField(`players/${team}/${id}`, { id, number: number || 0, position, name, role, note });
+      playerModal.hide();
+    });
+
+    // 入力例付きCSVダウンロード
+    document.getElementById("btnDownloadCsv").addEventListener("click", () => {
+      const csv = [
+        "team,number,position,name,role,note",
+        "home,1,GK,佐藤 健一,starter,キャプテン",
+        "home,10,FW,鈴木 翔太,starter,",
+        "away,1,GK,高橋 大輔,starter,",
+        "away,9,FW,田中 陸,bench,"
+      ].join("\n");
+      const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "players_template.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    // UTF-8 CSV取込（エラー時は画面に原因と対処を表示）
+    document.getElementById("inputCsvFile").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      const errBox = document.getElementById("csvErrorBox");
+      errBox.classList.add("d-none");
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = async (ev) => {
         try {
-          var lat = Number(document.getElementById("set-lat").value);
-          var lon = Number(document.getElementById("set-lon").value);
-          var w = await fetchOpenMeteoWeather(lat, lon);
-          await updateField("weather", w);
-          showAlert("天候を更新しました: " + w.condition + " / " + w.temp + "℃", "success");
+          const text = String(ev.target.result || "").replace(/^\uFEFF/, "");
+          const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+          if (lines.length < 2) {
+            throw new Error("データ行が不足しています。ヘッダー行と1行以上の選手データを含むCSVを指定してください。");
+          }
+          const header = lines[0].split(",").map((h) => h.trim().toLowerCase());
+          const required = ["team", "number", "position", "name", "role"];
+          const missing = required.filter((r) => !header.includes(r));
+          if (missing.length > 0) {
+            throw new Error(`必須列が不足しています: ${missing.join(", ")}。雛形CSVをダウンロードして列名を確認してください。`);
+          }
+
+          const newPlayers = { home: {}, away: {} };
+          lines.slice(1).forEach((line, idx) => {
+            const cols = line.split(",").map((c) => c.trim());
+            const row = {};
+            header.forEach((h, i) => { row[h] = cols[i] || ""; });
+            const team = row.team.toLowerCase();
+            if (team !== "home" && team !== "away") {
+              throw new Error(`${idx + 2}行目の team は "home" または "away" を指定してください（入力値: ${row.team}）。`);
+            }
+            if (!row.name) {
+              throw new Error(`${idx + 2}行目の name（選手名）が空です。`);
+            }
+            const id = `csv_${Date.now()}_${idx}`;
+            newPlayers[team][id] = {
+              id,
+              number: Number(row.number) || 0,
+              position: row.position || "MF",
+              name: row.name,
+              role: row.role === "bench" ? "bench" : "starter",
+              note: row.note || ""
+            };
+          });
+
+          await updateField("players", newPlayers);
         } catch (err) {
-          showAlert("天候取得に失敗しました: " + err.message);
+          errBox.textContent = `CSV取込エラー: ${err.message}（文字コードはUTF-8で保存し、カンマ区切りを確認してください）`;
+          errBox.classList.remove("d-none");
+        } finally {
+          e.target.value = "";
         }
       };
+      reader.readAsText(file, "UTF-8");
+    });
 
-      window.saveManualWeather = function () {
-        updateField("weather", {
-          condition: document.getElementById("set-w-cond").value,
-          temp: Number(document.getElementById("set-w-temp").value),
-          wind: Number(document.getElementById("set-w-wind").value),
-          isManual: true
+    // 試合設定保存
+    document.getElementById("btnSaveMatchSettings").addEventListener("click", () => {
+      const m = currentState.match || {};
+      updateField("match", {
+        ...m,
+        tournament: document.getElementById("setTournament").value.trim(),
+        venue: document.getElementById("setVenue").value.trim(),
+        kickoffDate: document.getElementById("setKickoffDate").value.trim(),
+        halfMinutes: Number(document.getElementById("setHalfMinutes").value) || 45,
+        extraMinutes: Number(document.getElementById("setExtraMinutes").value) || 20,
+        analyst: document.getElementById("setAnalyst").value.trim(),
+        commentator: document.getElementById("setCommentator").value.trim()
+      });
+    });
+
+    // チーム設定保存
+    document.getElementById("btnSaveTeamSettings").addEventListener("click", () => {
+      updateField("teams", {
+        home: {
+          name: document.getElementById("setHomeName").value.trim(),
+          shortName: document.getElementById("setHomeShort").value.trim(),
+          coach: document.getElementById("setHomeCoach").value.trim(),
+          color: document.getElementById("setHomeColor").value
+        },
+        away: {
+          name: document.getElementById("setAwayName").value.trim(),
+          shortName: document.getElementById("setAwayShort").value.trim(),
+          coach: document.getElementById("setAwayCoach").value.trim(),
+          color: document.getElementById("setAwayColor").value
+        }
+      });
+    });
+
+    // Open-Meteo 天候取得 & 保存
+    document.getElementById("btnFetchWeather").addEventListener("click", async () => {
+      const lat = document.getElementById("setWeatherLat").value;
+      const lon = document.getElementById("setWeatherLon").value;
+      try {
+        const res = await fetchOpenMeteoWeather(lat, lon);
+        await updateField("weather", {
+          ...(currentState.weather || {}),
+          ...res,
+          latitude: Number(lat),
+          longitude: Number(lon)
         });
-      };
-
-      /* (5) JSパッチ：期間選択・攻守交代フラッシュ・下部スコアへの得点者/得点時間記録（GOALトースト廃止） */
-window.selectPeriod = function (periodKey) {
-  updateField("match/period", periodKey);
-};
-
-window.toggleSwap = function () {
-  var btn = document.getElementById("btn-swap-flash");
-  if (btn) {
-    btn.classList.add("is-flashing");
-    setTimeout(function () { btn.classList.remove("is-flashing"); }, 220);
-  }
-  updateField("match/isSwapped", !state.match.isSwapped);
-};
-
-window.changeScore = function (side, delta) {
-  var swapped = !!state.match.isSwapped;
-  var teamKey = (side === "left") ? (swapped ? "away" : "home") : (swapped ? "home" : "away");
-  var next = Math.max(0, (state.teams[teamKey].score || 0) + delta);
-  updateField("teams/" + teamKey + "/score", next);
-
-  if (delta > 0 && document.getElementById("scorer-toggle").checked) {
-    var pid = document.getElementById("scorer-player").value;
-    var list = (typeof getPlayersArray === "function") ? getPlayersArray(state.players, teamKey) : [];
-    var found = list.find(function (p) { return p.id === pid; });
-    var scorerName = found ? ("#" + found.no + " " + found.name) : "---";
-    var sec = (typeof calcTimerSeconds === "function") ? calcTimerSeconds(state.timer) : 0;
-    var minuteMark = Math.floor(sec / 60) + "'";
-    var existing = Array.isArray(state.match && state.match.goalEvents && state.match.goalEvents[teamKey])
-      ? state.match.goalEvents[teamKey].slice()
-      : [];
-    existing.push({ scorer: scorerName, time: minuteMark });
-    updateField("match/goalEvents/" + teamKey, existing);
-  }
-};
-
-/* (6) render() 内：AT表示バッジ・期間ラベル・上部タブの視認性同期 */
-var atVal = m.additionalTime || 0;
-var atBadge = document.getElementById("ctrl-at-badge");
-if (atBadge) atBadge.textContent = "AT +" + atVal + "分";
-var periodBtn = document.getElementById("btn-period-toggle");
-if (periodBtn) periodBtn.textContent = "期間: " + (m.period || "1H");
-
-      function render() {
-        var m = state.match || {};
-        var d = state.display || {};
-        var leftKey = m.isSwapped ? "away" : "home";
-        var rightKey = m.isSwapped ? "home" : "away";
-
-        document.getElementById("left-team-label").textContent = state.teams[leftKey].name + " (" + (state.teams[leftKey].score ?? 0) + ")";
-        document.getElementById("right-team-label").textContent = state.teams[rightKey].name + " (" + (state.teams[rightKey].score ?? 0) + ")";
-        document.getElementById("btn-period-toggle").textContent = "期間: " + (m.period || "1H");
-
-        ["scoreMini", "scoreLarge", "kickoffTitle", "broadcastInfo", "lineupHome", "lineupAway"].forEach(function (k) {
-          var el = document.getElementById("t-" + k);
-          if (el) el.classList.toggle("is-active", !!d[k]);
-        });
-        document.getElementById("t-subHome").classList.toggle("is-active", !!(d.sub && d.sub.visible && d.sub.team === "home"));
-        document.getElementById("t-subAway").classList.toggle("is-active", !!(d.sub && d.sub.visible && d.sub.team === "away"));
-
-        ["home", "away"].forEach(function (t) {
-          var elName = document.getElementById("set-" + t + "-name");
-          if (elName && document.activeElement !== elName) elName.value = state.teams[t].name || "";
-          document.getElementById("set-" + t + "-reg").value = state.teams[t].registeredCount || 0;
-          document.getElementById("set-" + t + "-bench").value = state.teams[t].benchCount || 0;
-        });
-
-        var fn = (typeof getPlayersArray === "function") ? getPlayersArray : function () { return []; };
-        document.getElementById("players-list-container").innerHTML = ["home", "away"].map(function (team) {
-          var list = fn(state.players, team);
-          return '<div class="panel-card mb-3"><div class="panel-head">' + state.teams[team].name + '（' + list.length + '名）</div><div class="table-responsive"><table class="table table-sm mb-0"><thead><tr><th>No</th><th>POS</th><th>名前</th><th>区分</th><th>交代</th></tr></thead><tbody>' +
-            list.map(function (p) {
-              return '<tr><td>' + p.no + '</td><td>' + p.pos + '</td><td>' + p.name + '</td><td>' + (Number(p.isStarter) === 1 ? "スタメン" : "ベンチ") + '</td><td>' +
-                '<button type="button" class="btn btn-sm btn-outline-success me-1" onclick="selectedIn[\'' + team + '\']=\'' + p.id + '\'">IN</button>' +
-                '<button type="button" class="btn btn-sm btn-outline-danger" onclick="selectedOut[\'' + team + '\']=\'' + p.id + '\'">OUT</button></td></tr>';
-            }).join("") + '</tbody></table></div></div>';
-        }).join("");
+      } catch (err) {
+        showSyncAlert(`天候取得エラー: ${err.message}`);
       }
+    });
 
-      if (typeof telopRef !== "undefined" && telopRef) {
-        telopRef.on("value", function (snap) {
-          if (!snap.exists()) return;
-          var v = snap.val();
-          state = Object.assign({}, base, v, {
-            match: Object.assign({}, base.match, v.match || {}),
-            timer: Object.assign({}, base.timer, v.timer || {}),
-            weather: Object.assign({}, base.weather, v.weather || {}),
-            broadcast: Object.assign({}, base.broadcast, v.broadcast || {}),
-            teams: {
-              home: Object.assign({}, base.teams.home, (v.teams && v.teams.home) || {}),
-              away: Object.assign({}, base.teams.away, (v.teams && v.teams.away) || {})
-            },
-            display: Object.assign({}, base.display, v.display || {})
-          });
-          render();
-          populateScorerSelect();
-        });
-      }
-
-      setInterval(function () {
-        var el = document.getElementById("ctrl-timer");
-        if (el && typeof calcTimerText === "function") el.textContent = calcTimerText(state.timer);
-      }, 250);
-
-      render();
-    })();
+    document.getElementById("btnSaveWeather").addEventListener("click", () => {
+      updateField("weather", {
+        ...(currentState.weather || {}),
+        mode: document.getElementById("setWeatherMode").value,
+        latitude: Number(document.getElementById("setWeatherLat").value),
+        longitude: Number(document.getElementById("setWeatherLon").value),
+        manualText: document.getElementById("setWeatherManual").value.trim()
+      });
+    });
   </script>
 </body>
 </html>
