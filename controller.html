@@ -11,38 +11,6 @@
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-/* === PATCH controller_2.html (<script> 内) === */
-    // 1. addGoal 内の goalEvents 保存に period を追加
-    await updateField(`match/goalEvents/${team}/${evId}`, {
-      playerName,
-      time: `${min}'`,
-      period: (currentState.match || {}).period || "H1",
-      timestamp: Date.now()
-    });
-
-    // 2. 下部スコア表示モード (A / B / C) 切替用（ライブ操作の「下部スコア」枠内に追加）
-    // <select id="selLowerScoreMode" class="form-select form-select-sm border-dark mt-2">
-    //   <option value="A">1-A (開始・前半45分)</option>
-    //   <option value="B">1-B (区切り・前半終了45分)</option>
-    //   <option value="C">1-C (得点者・前/後N分)</option>
-    // </select>
-    document.getElementById("selLowerScoreMode")?.addEventListener("change", (e) => {
-      updateField("match/lowerScoreMode", e.target.value);
-    });
-
-    // 3. 交代リスト追加（HOME/AWAY 複数行対応・既存 selSubHomeIn/Out と連動）
-    async function addSubPair(team) {
-      const prefix = team === "home" ? "SubHome" : "SubAway";
-      const inId = document.getElementById(`sel${prefix}In`).value;
-      const outId = document.getElementById(`sel${prefix}Out`).value;
-      if (!inId && !outId) return;
-      const listKey = team === "home" ? "subHomeList" : "subAwayList";
-      const curList = Array.isArray((currentState.selection || {})[listKey])
-        ? [...currentState.selection[listKey]]
-        : [];
-      curList.push({ inId, outId });
-      await updateField(`selection/${listKey}`, curList);
-    }
 
   <!-- 最上部 sticky バー（タブ＋全テロップ非表示） -->
   <header class="controller-topbar px-3 py-2">
@@ -193,6 +161,11 @@
                 <div class="telop-group-buttons">
                   <button class="btn-telop" data-display-key="lowerScore" type="button"><span>下部スコア</span><span class="telop-state">非表示</span></button>
                 </div>
+                <select id="selLowerScoreMode" class="form-select form-select-sm border-dark mt-2" aria-label="下部スコア表示モード">
+                  <option value="A">1-A (開始・前半45分)</option>
+                  <option value="B">1-B (区切り・前半終了45分)</option>
+                  <option value="C">1-C (得点者・前/後N分)</option>
+                </select>
               </div>
               <div class="telop-group-box">
                 <div class="telop-group-title">タイトル</div>
@@ -280,7 +253,7 @@
             <div class="col-12 col-md-6">
               <div class="border rounded p-3 bg-light">
                 <div class="fw-bold small mb-2">HOME 交代設定</div>
-                <div class="row g-2">
+                <div class="row g-2 mb-2">
                   <div class="col-6">
                     <label class="form-label small mb-1">IN</label>
                     <select id="selSubHomeIn" class="form-select form-select-sm border-dark"></select>
@@ -290,12 +263,17 @@
                     <select id="selSubHomeOut" class="form-select form-select-sm border-dark"></select>
                   </div>
                 </div>
+                <div class="d-flex gap-2 mb-2">
+                  <button id="btnAddSubHome" class="btn btn-kon btn-sm" type="button">リストに追加</button>
+                  <button id="btnClearSubHome" class="btn btn-outline-dark btn-sm" type="button">クリア</button>
+                </div>
+                <ul id="listSubHome" class="list-group list-group-flush small"></ul>
               </div>
             </div>
             <div class="col-12 col-md-6">
               <div class="border rounded p-3 bg-light">
                 <div class="fw-bold small mb-2">AWAY 交代設定</div>
-                <div class="row g-2">
+                <div class="row g-2 mb-2">
                   <div class="col-6">
                     <label class="form-label small mb-1">IN</label>
                     <select id="selSubAwayIn" class="form-select form-select-sm border-dark"></select>
@@ -305,6 +283,11 @@
                     <select id="selSubAwayOut" class="form-select form-select-sm border-dark"></select>
                   </div>
                 </div>
+                <div class="d-flex gap-2 mb-2">
+                  <button id="btnAddSubAway" class="btn btn-kon btn-sm" type="button">リストに追加</button>
+                  <button id="btnClearSubAway" class="btn btn-outline-dark btn-sm" type="button">クリア</button>
+                </div>
+                <ul id="listSubAway" class="list-group list-group-flush small"></ul>
               </div>
             </div>
           </div>
@@ -582,6 +565,33 @@
       });
     }
 
+    function renderSubList(team, players, list) {
+      const ul = document.getElementById(team === "home" ? "listSubHome" : "listSubAway");
+      if (!ul) return;
+      ul.innerHTML = "";
+      const entries = Array.isArray(list) ? list : [];
+      entries.forEach((pair, idx) => {
+        const pIn = players.find((p) => String(p.id) === String(pair.inId));
+        const pOut = players.find((p) => String(p.id) === String(pair.outId));
+        const li = document.createElement("li");
+        li.className = "list-group-item d-flex justify-content-between align-items-center px-2 py-1 bg-transparent";
+        const inLabel = pIn ? `IN ${pIn.number} ${pIn.name}` : "IN ---";
+        const outLabel = pOut ? `OUT ${pOut.number} ${pOut.name}` : "OUT ---";
+        li.innerHTML = `<span>${safeText(inLabel)} / ${safeText(outLabel)}</span>`;
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "btn btn-outline-danger btn-sm py-0 px-1";
+        delBtn.textContent = "削除";
+        delBtn.addEventListener("click", () => {
+          const listKey = team === "home" ? "subHomeList" : "subAwayList";
+          const next = entries.filter((_, i) => i !== idx);
+          updateField(`selection/${listKey}`, next);
+        });
+        li.appendChild(delBtn);
+        ul.appendChild(li);
+      });
+    }
+
     function renderPlayersTable(tbodyId, side, players) {
       const tbody = document.getElementById(tbodyId);
       tbody.innerHTML = "";
@@ -643,6 +653,7 @@
       document.getElementById("ctrlAtBadge").textContent = `AT +${Number(tm.addedTime) || 0}`;
       document.getElementById("ctrlPeriodLabel").textContent = PERIOD_LABELS[m.period] || "---";
       setInputSafe("selPeriod", m.period || "H1");
+      setInputSafe("selLowerScoreMode", m.lowerScoreMode || "A");
       document.getElementById("btnAtToggle").textContent = `AT表示: ${tm.showAddedTime ? "ON" : "OFF"}`;
 
       document.getElementById("ctrlHomeName").textContent = home.name || "HOME";
@@ -675,6 +686,8 @@
       fillPlayerSelect("selSubHomeOut", homePlayers, sel.subHomeOut);
       fillPlayerSelect("selSubAwayIn", awayPlayers, sel.subAwayIn);
       fillPlayerSelect("selSubAwayOut", awayPlayers, sel.subAwayOut);
+      renderSubList("home", homePlayers, sel.subHomeList);
+      renderSubList("away", awayPlayers, sel.subAwayList);
       renderPlayersTable("tbodyHomePlayers", "home", homePlayers);
       renderPlayersTable("tbodyAwayPlayers", "away", awayPlayers);
 
@@ -755,6 +768,7 @@
     });
 
     document.getElementById("selPeriod").addEventListener("change", (e) => updateField("match/period", e.target.value));
+    document.getElementById("selLowerScoreMode").addEventListener("change", (e) => updateField("match/lowerScoreMode", e.target.value));
 
     document.getElementById("btnSwapSides").addEventListener("click", (e) => {
       const btn = e.currentTarget;
@@ -788,7 +802,6 @@
       lastScorerSelection.away = e.target.value;
     });
 
-    // addGoal 内は score 更新の前に得点者名を確定させる
     async function addGoal(team) {
       const key = team === "home" ? "scoreHome" : "scoreAway";
       const cur = Number((currentState.match || {})[key]) || 0;
@@ -810,6 +823,7 @@
       await updateField(`match/goalEvents/${team}/${evId}`, {
         playerName,
         time: `${min}'`,
+        period: (currentState.match || {}).period || "H1",
         timestamp: Date.now()
       });
     }
@@ -825,14 +839,39 @@
     document.getElementById("btnAwayPlus").addEventListener("click", () => addGoal("away"));
     document.getElementById("btnAwayMinus").addEventListener("click", () => minusGoal("away"));
 
+    async function addSubPair(team) {
+      const prefix = team === "home" ? "SubHome" : "SubAway";
+      const inId = document.getElementById(`sel${prefix}In`).value;
+      const outId = document.getElementById(`sel${prefix}Out`).value;
+      if (!inId && !outId) return;
+      const listKey = team === "home" ? "subHomeList" : "subAwayList";
+      const curList = Array.isArray((currentState.selection || {})[listKey])
+        ? [...currentState.selection[listKey]]
+        : [];
+      curList.push({ inId, outId });
+      await updateField(`selection/${listKey}`, curList);
+    }
+
+    document.getElementById("btnAddSubHome").addEventListener("click", () => addSubPair("home"));
+    document.getElementById("btnAddSubAway").addEventListener("click", () => addSubPair("away"));
+    document.getElementById("btnClearSubHome").addEventListener("click", () => updateField("selection/subHomeList", []));
+    document.getElementById("btnClearSubAway").addEventListener("click", () => updateField("selection/subAwayList", []));
+
     async function swapStarterBenchOnSub(team, nextVisible) {
       if (!nextVisible) return;
       const sel = currentState.selection || {};
-      const inId = team === "home" ? sel.subHomeIn : sel.subAwayIn;
-      const outId = team === "home" ? sel.subHomeOut : sel.subAwayOut;
+      const listKey = team === "home" ? "subHomeList" : "subAwayList";
+      const entries = Array.isArray(sel[listKey]) && sel[listKey].length > 0
+        ? sel[listKey]
+        : [{
+            inId: team === "home" ? sel.subHomeIn : sel.subAwayIn,
+            outId: team === "home" ? sel.subHomeOut : sel.subAwayOut
+          }];
       const playersNode = (currentState.players || {})[team] || {};
-      if (inId && playersNode[inId]) await updateField(`players/${team}/${inId}/role`, "starter");
-      if (outId && playersNode[outId]) await updateField(`players/${team}/${outId}/role`, "bench");
+      for (const pair of entries) {
+        if (pair.inId && playersNode[pair.inId]) await updateField(`players/${team}/${pair.inId}/role`, "starter");
+        if (pair.outId && playersNode[pair.outId]) await updateField(`players/${team}/${pair.outId}/role`, "bench");
+      }
     }
 
     document.querySelectorAll("[data-display-key]").forEach((btn) => {
