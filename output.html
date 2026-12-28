@@ -12,24 +12,77 @@
 <body class="output-body">
   <div id="outputStage" class="output-stage">
 
-    <!-- 1. 左上スコア＆タイマー -->
+<!-- === PATCH output.html (2, 3, 4, 1) === -->
     <div id="ovTopScore" class="overlay-item scoreboard-top tabular-nums">
-      <div id="sbPeriod" class="sb-period">---</div>
-      <div id="sbTeamLeft" class="sb-team home">
-        <span id="sbColorLeft" class="sb-color-bar"></span>
-        <span id="sbShortLeft"  style="text-align: center;">---</span>
+      <div class="sb-main-bar">
+        <div id="sbTeamLeft" class="sb-team home">
+          <span id="sbColorLeft" class="sb-color-bar"></span>
+          <span id="sbShortLeft">---</span>
+        </div>
+        <div class="sb-score">
+          <span id="sbScoreLeft">0</span>
+          <span>-</span>
+          <span id="sbScoreRight">0</span>
+        </div>
+        <div id="sbTeamRight" class="sb-team away">
+          <span id="sbShortRight">---</span>
+          <span id="sbColorRight" class="sb-color-bar"></span>
+        </div>
       </div>
-      <div class="sb-score">
-        <span id="sbScoreLeft">0</span>
-        <span>-</span>
-        <span id="sbScoreRight">0</span>
+      <div class="sb-timer-box">
+        <div id="sbPeriod" class="sb-period">---</div>
+        <div id="sbTimer" class="sb-timer">00:00</div>
+        <div id="sbAt" class="sb-at hidden-at">+0</div>
       </div>
-      <div id="sbTeamRight" class="sb-team away">
-        <span id="sbShortRight"  style="text-align: center;">---</span>
-        <span id="sbColorRight" class="sb-color-bar"></span>
+    </div>
+
+    <div id="ovSubHome" class="overlay-item sub-card">
+      <div class="sub-header">
+        <span id="subHomeBar" class="sub-team-bar"></span>
+        <span id="subHomeTeam">---</span>
       </div>
-      <div id="sbTimer" class="sb-timer">00:00</div>
-      <div id="sbAt" class="sb-at hidden-at">+0</div>
+      <table class="sub-table">
+        <thead>
+          <tr><th>▲ IN</th><th>▼ OUT</th></tr>
+        </thead>
+        <tbody id="subHomeRows"></tbody>
+      </table>
+    </div>
+
+    <div id="ovSubAway" class="overlay-item sub-card">
+      <div class="sub-header">
+        <span id="subAwayBar" class="sub-team-bar"></span>
+        <span id="subAwayTeam">---</span>
+      </div>
+      <table class="sub-table">
+        <thead>
+          <tr><th>▲ IN</th><th>▼ OUT</th></tr>
+        </thead>
+        <tbody id="subAwayRows"></tbody>
+      </table>
+    </div>
+
+    <div id="ovLowerScore" class="overlay-item lower-score-wrap mode-a tabular-nums">
+      <div class="ls-scorers">
+        <div id="lsScorersHome" class="ls-scorer-col home"></div>
+        <div></div>
+        <div id="lsScorersAway" class="ls-scorer-col away"></div>
+      </div>
+      <div class="ls-main">
+        <div class="ls-team home">
+          <span id="lsColorHome" class="sb-color-bar"></span>
+          <span id="lsNameHome">---</span>
+        </div>
+        <div class="ls-center">
+          <div id="lsScoreHome" class="ls-score-box">0</div>
+          <div id="lsPeriod" class="ls-period">---</div>
+          <div id="lsScoreAway" class="ls-score-box">0</div>
+        </div>
+        <div class="ls-team away">
+          <span id="lsNameAway">---</span>
+          <span id="lsColorAway" class="sb-color-bar"></span>
+        </div>
+      </div>
     </div>
 
     <!-- 2. 右下: 解説・実況・天候 -->
@@ -45,30 +98,7 @@
       </div>
     </div>
 
-    <!-- 3. 下部スコア大（チーム別得点者・得点時間含む） -->
-    <div id="ovLowerScore" class="overlay-item lower-score-wrap tabular-nums">
-      <div class="ls-main">
-        <div class="ls-team home">
-          <span id="lsColorHome" class="sb-color-bar" style="left:0;"></span>
-          <span id="lsNameHome">---</span>
-        </div>
-        <div class="ls-center">
-          <div class="ls-score-row">
-            <span id="lsScoreHome">0</span> - <span id="lsScoreAway">0</span>
-          </div>
-          <div id="lsPeriod" class="ls-period">---</div>
-        </div>
-        <div class="ls-team away">
-          <span id="lsNameAway">---</span>
-          <span id="lsColorAway" class="sb-color-bar" style="right:0;"></span>
-        </div>
-      </div>
-      <div class="ls-scorers">
-        <div id="lsScorersHome" class="ls-scorer-col home"></div>
-        <div></div>
-        <div id="lsScorersAway" class="ls-scorer-col away"></div>
-      </div>
-    </div>
+   
 
     <!-- 4. キックオフタイトル -->
     <div id="ovKickoffTitle" class="overlay-item kickoff-card">
@@ -97,45 +127,7 @@
       </div>
     </div>
 
-    <!-- 6. 選手交代 (HOME) -->
-    <div id="ovSubHome" class="overlay-item sub-card">
-      <div class="sub-header">
-        <span>選手交代</span>
-        <span id="subHomeTeam">---</span>
-      </div>
-      <div class="sub-stack">
-        <div class="sub-row in-row">
-          <span class="sub-badge">IN</span>
-          <span id="subHomeInNum" class="tabular-nums">---</span>
-          <span id="subHomeInName">---</span>
-        </div>
-        <div class="sub-row out-row">
-          <span class="sub-badge">OUT</span>
-          <span id="subHomeOutNum" class="tabular-nums">---</span>
-          <span id="subHomeOutName">---</span>
-        </div>
-      </div>
-    </div>
 
-    <!-- 7. 選手交代 (AWAY) -->
-    <div id="ovSubAway" class="overlay-item sub-card">
-      <div class="sub-header">
-        <span>選手交代</span>
-        <span id="subAwayTeam">---</span>
-      </div>
-      <div class="sub-stack">
-        <div class="sub-row in-row">
-          <span class="sub-badge">IN</span>
-          <span id="subAwayInNum" class="tabular-nums">---</span>
-          <span id="subAwayInName">---</span>
-        </div>
-        <div class="sub-row out-row">
-          <span class="sub-badge">OUT</span>
-          <span id="subAwayOutNum" class="tabular-nums">---</span>
-          <span id="subAwayOutName">---</span>
-        </div>
-      </div>
-    </div>
 
     <!-- 8. HOME スタメン一覧 -->
     <div id="ovLineupHome" class="overlay-item lineup-panel">
@@ -353,6 +345,59 @@
 
       triggerSubAnimation("ovSubHome", "subHome", Boolean(d.subHome));
       triggerSubAnimation("ovSubAway", "subAway", Boolean(d.subAway));
+    }
+/* === PATCH output.html (<script> 内) === */
+    function formatHalfMinuteLabel(period, rawTime) {
+      const m = String(rawTime || "").replace(/[^0-9]/g, "");
+      if (!m) return "";
+      if (period === "H2" || period === "ET2") return `後 ${m}分`;
+      return `前 ${m}分`;
+    }
+
+    function renderGoalEvents(containerId, eventsNode, period) {
+      const el = document.getElementById(containerId);
+      if (!el) return;
+      el.innerHTML = "";
+      if (!eventsNode) return;
+      const list = Object.values(eventsNode).sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
+      list.forEach((ev) => {
+        const chip = document.createElement("div");
+        chip.className = "ls-scorer-chip";
+        const timeLbl = formatHalfMinuteLabel(ev.period || period, ev.time) || safeText(ev.time);
+        chip.innerHTML = `<span>${timeLbl}</span><span>${safeText(ev.playerName)}</span>`;
+        el.appendChild(chip);
+      });
+    }
+
+    function renderSubTable(tbodyId, playersNode, entries) {
+      const tbody = document.getElementById(tbodyId);
+      if (!tbody) return;
+      tbody.innerHTML = "";
+      const list = Array.isArray(entries) ? entries : [];
+      list.forEach((pair) => {
+        const pIn = findPlayer(playersNode, pair && pair.inId);
+        const pOut = findPlayer(playersNode, pair && pair.outId);
+        const tr = document.createElement("tr");
+        const inText = pIn ? `<span class="sub-in-badge">${safeText(pIn.number)}</span>${safeText(pIn.name)}` : "---";
+        const outText = pOut ? `<span class="sub-out-badge">${safeText(pOut.number)}</span>${safeText(pOut.name)}` : "---";
+        tr.innerHTML = `<td>${inText}</td><td>${outText}</td>`;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function resolveLowerScoreCenterText(m) {
+      const mode = m.lowerScoreMode || "A";
+      const period = m.period || "H1";
+      if (mode === "A") {
+        if (period === "H1") return "前半\n45分";
+        return PERIOD_LABELS[period] || "---";
+      }
+      if (mode === "B") {
+        if (period === "HT") return "前半終了\n45分";
+        if (period === "FT") return "試合終了";
+        return PERIOD_LABELS[period] || "---";
+      }
+      return PERIOD_LABELS[period] || "---";
     }
 
     setInterval(() => {
