@@ -11,6 +11,38 @@
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+/* === PATCH controller_2.html (<script> 内) === */
+    // 1. addGoal 内の goalEvents 保存に period を追加
+    await updateField(`match/goalEvents/${team}/${evId}`, {
+      playerName,
+      time: `${min}'`,
+      period: (currentState.match || {}).period || "H1",
+      timestamp: Date.now()
+    });
+
+    // 2. 下部スコア表示モード (A / B / C) 切替用（ライブ操作の「下部スコア」枠内に追加）
+    // <select id="selLowerScoreMode" class="form-select form-select-sm border-dark mt-2">
+    //   <option value="A">1-A (開始・前半45分)</option>
+    //   <option value="B">1-B (区切り・前半終了45分)</option>
+    //   <option value="C">1-C (得点者・前/後N分)</option>
+    // </select>
+    document.getElementById("selLowerScoreMode")?.addEventListener("change", (e) => {
+      updateField("match/lowerScoreMode", e.target.value);
+    });
+
+    // 3. 交代リスト追加（HOME/AWAY 複数行対応・既存 selSubHomeIn/Out と連動）
+    async function addSubPair(team) {
+      const prefix = team === "home" ? "SubHome" : "SubAway";
+      const inId = document.getElementById(`sel${prefix}In`).value;
+      const outId = document.getElementById(`sel${prefix}Out`).value;
+      if (!inId && !outId) return;
+      const listKey = team === "home" ? "subHomeList" : "subAwayList";
+      const curList = Array.isArray((currentState.selection || {})[listKey])
+        ? [...currentState.selection[listKey]]
+        : [];
+      curList.push({ inId, outId });
+      await updateField(`selection/${listKey}`, curList);
+    }
 
   <!-- 最上部 sticky バー（タブ＋全テロップ非表示） -->
   <header class="controller-topbar px-3 py-2">
