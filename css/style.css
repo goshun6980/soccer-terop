@@ -166,11 +166,43 @@ body {
   animation: swapFlash 0.55s ease-out;
 }
 
-/* テロップ操作ボタン (基準100px, 最大+50px可変, 小さめのborder-radius, 円形グラデーション) */
+/* テロップ操作ボタン */
 .telop-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
   gap: 0.75rem;
+}
+
+.telop-group-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.75rem;
+}
+
+.telop-group-box {
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  padding: 0.65rem;
+  background: #fafafa;
+}
+
+.telop-group-title {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--color-kon);
+  margin-bottom: 0.5rem;
+  border-bottom: 1px solid var(--color-border);
+  padding-bottom: 0.25rem;
+}
+
+.telop-group-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.telop-group-buttons .btn-telop {
+  flex: 1 1 100px;
 }
 
 .btn-telop {
@@ -365,16 +397,21 @@ body.output-body.transparent {
   line-height: 1;
 }
 
-/* 右上: 解説・実況・天候 */
+.sb-at.hidden-at {
+  display: none;
+}
+
+/* 右下: 解説・実況・天候 */
 .broadcast-top-right {
-  top: 40px;
+  top: auto;
+  bottom: 40px;
   right: 48px;
   width: 420px;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
 }
 
 .br-header {
-  background: rgba(0, 0, 0, 1.0); /* h1相当 不透明 */
+  background: rgba(0, 0, 0, 1.0);
   color: #ffffff;
   font-size: 20px;
   font-weight: 700;
@@ -382,7 +419,7 @@ body.output-body.transparent {
 }
 
 .br-body {
-  background: rgba(0, 0, 0, 0.85); /* 15%透過 */
+  background: rgba(0, 0, 0, 0.85);
   color: #ffffff;
   padding: 12px 16px;
   font-size: 22px;
@@ -392,7 +429,7 @@ body.output-body.transparent {
 }
 
 .br-weather {
-  background: rgba(255, 255, 255, 0.90); /* 白系10%透過 */
+  background: rgba(255, 255, 255, 0.90);
   color: #111111;
   padding: 8px 16px;
   font-size: 20px;
@@ -400,243 +437,6 @@ body.output-body.transparent {
   display: flex;
   justify-content: space-between;
   align-items: center;
-}
-
-/* 下部スコア大 */
-.lower-score-wrap {
-  bottom: 56px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 1240px;
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
-}
-
-.ls-main {
-  display: grid;
-  grid-template-columns: 1fr 220px 1fr;
-  align-items: stretch;
-  height: 92px;
-}
-
-.ls-team {
-  background: rgba(255, 255, 255, 0.90); /* 白系10%透過 */
-  color: #000000;
-  font-size: 38px;
-  font-weight: 700;
-  display: flex;
-  align-items: center;
-  padding: 0 32px;
-  position: relative;
-}
-
-.ls-team.home {
-  justify-content: flex-end;
-}
-
-.ls-team.away {
-  justify-content: flex-start;
-}
-
-.ls-center {
-  background: rgba(0, 0, 0, 1.0); /* h1相当 不透明 */
-  color: #ffffff;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-}
-
-.ls-score-row {
-  font-size: 48px;
-  font-weight: 700;
-  line-height: 1;
-}
-
-.ls-period {
-  font-size: 18px;
-  font-weight: 600;
-  color: #e5e5e5;
-  margin-top: 4px;
-}
-
-.ls-scorers {
-  display: grid;
-  grid-template-columns: 1fr 220px 1fr;
-  background: rgba(0, 0, 0, 0.80); /* h3相当 20%透過 */
-  color: #ffffff;
-  font-size: 20px;
-  min-height: 44px;
-  padding: 8px 0;
-}
-
-.ls-scorer-col {
-  padding: 0 28px;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.ls-scorer-col.home {
-  text-align: right;
-}
-
-.ls-scorer-col.away {
-  text-align: left;
-}
-
-/* キックオフタイトル */
-.kickoff-card {
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: 1120px;
-  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.5);
-  text-align: center;
-}
-
-.ko-h1 {
-  background: rgba(0, 0, 0, 1.0); /* h1相当 不透明 */
-  color: #ffffff;
-  font-size: 44px;
-  font-weight: 700;
-  padding: 20px 32px;
-}
-
-.ko-matchup {
-  background: rgba(255, 255, 255, 0.90); /* 白系10%透過 */
-  color: #000000;
-  font-size: 54px;
-  font-weight: 700;
-  padding: 36px 32px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 32px;
-}
-
-.ko-meta {
-  background: rgba(0, 0, 0, 0.85); /* 15%透過 */
-  color: #f0f0f0;
-  font-size: 24px;
-  padding: 14px 28px;
-  display: flex;
-  justify-content: center;
-  gap: 36px;
-}
-
-/* 選手情報カード */
-.player-card {
-  bottom: 84px;
-  left: 72px;
-  width: 620px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
-}
-
-.pc-top {
-  background: rgba(0, 0, 0, 1.0); /* 不透明 */
-  color: #ffffff;
-  padding: 16px 24px;
-  display: flex;
-  align-items: baseline;
-  gap: 18px;
-}
-
-.pc-num {
-  font-size: 48px;
-  font-weight: 700;
-  line-height: 1;
-}
-
-.pc-name {
-  font-size: 36px;
-  font-weight: 700;
-}
-
-.pc-bottom {
-  background: #ffffff;
-  color: #111111;
-  padding: 12px 24px;
-  font-size: 22px;
-  font-weight: 600;
-  display: flex;
-  gap: 24px;
-}
-
-/* 4: 選手交代一覧（左上スコア直下に常時配置・アニメなし） */
-.sub-card {
-  position: absolute;
-  top: 102px;
-  left: 40px;
-  bottom: auto;
-  right: auto;
-  width: 440px;
-  background: rgba(255, 255, 255, 0.3);
-  border-radius: 6px;
-  overflow: hidden;
-  transition: none;
-}
-
-.sub-header {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 12px;
-  background: rgba(255, 255, 255, 0.3);
-  color: #111111;
-  font-weight: 700;
-  font-size: 18px;
-}
-
-.sub-team-bar {
-  width: 6px;
-  height: 22px;
-  border-radius: 2px;
-  display: inline-block;
-}
-
-.sub-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 18px;
-  font-weight: 700;
-  color: #111111;
-}
-
-.sub-table th {
-  padding: 4px 8px;
-  font-size: 15px;
-  background: rgba(238, 238, 238, 0.95);
-  border-bottom: 1px solid rgba(187, 187, 187, 0.5);
-  text-align: center;
-}
-
-.sub-table td {
-  padding: 5px 10px;
-  border-bottom: 1px solid rgba(187, 187, 187, 0.5);
-  white-space: nowrap;
-}
-
-.sub-table tbody tr:nth-child(odd) {
-  background: rgba(238, 238, 238, 0.95);
-}
-
-.sub-table tbody tr:nth-child(even) {
-  background: rgba(204, 204, 204, 0.95);
-}
-
-.sub-table th:first-child,
-.sub-table td:nth-child(2) {
-  border-right: 1px solid rgba(187, 187, 187, 0.5);
-}
-
-.sub-in-badge {
-  color: #c62828;
-  margin-right: 6px;
-}
-
-.sub-out-badge {
-  color: #1565c0;
-  margin-right: 6px;
 }
 
 /* 1-A / 1-B / 1-C: 下部スコア（同一位置で切替） */
@@ -745,6 +545,161 @@ body.output-body.transparent {
   min-width: 180px;
 }
 
+/* キックオフタイトル */
+.kickoff-card {
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 1120px;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.5);
+  text-align: center;
+}
+
+.ko-h1 {
+  background: rgba(0, 0, 0, 1.0);
+  color: #ffffff;
+  font-size: 44px;
+  font-weight: 700;
+  padding: 20px 32px;
+}
+
+.ko-matchup {
+  background: rgba(255, 255, 255, 0.90);
+  color: #000000;
+  font-size: 54px;
+  font-weight: 700;
+  padding: 36px 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 32px;
+}
+
+.ko-meta {
+  background: rgba(0, 0, 0, 0.85);
+  color: #f0f0f0;
+  font-size: 24px;
+  padding: 14px 28px;
+  display: flex;
+  justify-content: center;
+  gap: 36px;
+}
+
+/* 選手情報カード */
+.player-card {
+  bottom: 84px;
+  left: 72px;
+  width: 620px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+.pc-top {
+  background: rgba(0, 0, 0, 1.0);
+  color: #ffffff;
+  padding: 16px 24px;
+  display: flex;
+  align-items: baseline;
+  gap: 18px;
+}
+
+.pc-num {
+  font-size: 48px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.pc-name {
+  font-size: 36px;
+  font-weight: 700;
+}
+
+.pc-bottom {
+  background: #ffffff;
+  color: #111111;
+  padding: 12px 24px;
+  font-size: 22px;
+  font-weight: 600;
+  display: flex;
+  gap: 24px;
+}
+
+/* 4: 選手交代一覧（左上スコア直下に常時配置・アニメなし） */
+.sub-card {
+  position: absolute;
+  top: 102px;
+  left: 40px;
+  bottom: auto;
+  right: auto;
+  width: 440px;
+  background: rgba(255, 255, 255, 0.3);
+  border-radius: 6px;
+  overflow: hidden;
+  transition: none;
+}
+
+.sub-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  background: rgba(255, 255, 255, 0.3);
+  color: #111111;
+  font-weight: 700;
+  font-size: 18px;
+}
+
+.sub-team-bar {
+  width: 6px;
+  height: 22px;
+  border-radius: 2px;
+  display: inline-block;
+}
+
+.sub-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 18px;
+  font-weight: 700;
+  color: #111111;
+}
+
+.sub-table th {
+  padding: 4px 8px;
+  font-size: 15px;
+  background: rgba(238, 238, 238, 0.95);
+  border-bottom: 1px solid rgba(187, 187, 187, 0.5);
+  text-align: center;
+}
+
+.sub-table td {
+  padding: 5px 10px;
+  border-bottom: 1px solid rgba(187, 187, 187, 0.5);
+  white-space: nowrap;
+}
+
+.sub-table tbody tr:nth-child(odd) {
+  background: rgba(238, 238, 238, 0.95);
+}
+
+.sub-table tbody tr:nth-child(even) {
+  background: rgba(204, 204, 204, 0.95);
+}
+
+.sub-table th:first-child,
+.sub-table td:nth-child(2) {
+  border-right: 1px solid rgba(187, 187, 187, 0.5);
+}
+
+.sub-in-badge {
+  color: #c62828;
+  margin-right: 6px;
+}
+
+.sub-out-badge {
+  color: #1565c0;
+  margin-right: 6px;
+}
+
 /* スタメン一覧 */
 .lineup-panel {
   top: 50%;
@@ -796,13 +751,14 @@ body.output-body.transparent {
 }
 
 .lu-pos {
-  width: 56px;
-  font-size: 18px;
+  width: 92px;
+  font-size: 16px;
   font-weight: 700;
   text-align: center;
   background: rgba(255, 255, 255, 0.90);
   color: #000000;
-  padding: 2px 0;
+  padding: 2px 4px;
+  white-space: nowrap;
 }
 
 .lu-name {
@@ -816,93 +772,3 @@ body.output-body.transparent {
   padding: 12px 28px;
   font-size: 20px;
 }
-
-/* === PATCH css/style.css === */
-.telop-group-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 0.75rem;
-}
-
-.telop-group-box {
-  border: 1px solid var(--color-border);
-  border-radius: 8px;
-  padding: 0.65rem;
-  background: #fafafa;
-}
-
-.telop-group-title {
-  font-size: 0.8rem;
-  font-weight: 700;
-  color: var(--color-kon);
-  margin-bottom: 0.5rem;
-  border-bottom: 1px solid var(--color-border);
-  padding-bottom: 0.25rem;
-}
-
-.telop-group-buttons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
-.telop-group-buttons .btn-telop {
-  flex: 1 1 100px;
-}
-
-/* 右下: 解説・実況・天候 */
-.broadcast-top-right {
-  top: auto;
-  bottom: 40px;
-  right: 48px;
-  width: 420px;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
-}
-
-/* POS 5文字対応 */
-.lu-pos {
-  width: 92px;
-  font-size: 16px;
-  font-weight: 700;
-  text-align: center;
-  background: rgba(255, 255, 255, 0.90);
-  color: #000000;
-  padding: 2px 4px;
-  white-space: nowrap;
-}
-
-.sub-stack {
-  position: relative;
-  height: 128px;
-}
-
-.sub-stack .sub-row {
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: 64px;
-  opacity: 1;
-  transition: transform 0.5s ease;
-}
-
-
-.sub-stack .sub-row.in-row {
-  transform: translateY(64px);
-  z-index: 2;
-}
-
-.sub-stack .sub-row.out-row {
-  transform: translateY(0px);
-  z-index: 1;
-}
-
-.sub-card.sub-anim-swapped .sub-stack .sub-row.in-row {
-  transform: translateY(0px);
-  z-index: 3;
-}
-
-.sub-card.sub-anim-swapped .sub-stack .sub-row.out-row {
-  transform: translateY(64px);
-  z-index: 1;
-}
-
