@@ -6,13 +6,13 @@
   <title>出力画面 - サッカー生中継テロップシステム</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=BIZ+UDGothic:wght@400;700&family=BIZ+UDPGothic:wght@400;700&family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body class="output-body">
   <div id="outputStage" class="output-stage">
 
-<!-- === PATCH output.html (2, 3, 4, 1) === -->
+    <!-- 2 + 3: 左上スコア＆タイマー -->
     <div id="ovTopScore" class="overlay-item scoreboard-top tabular-nums">
       <div class="sb-main-bar">
         <div id="sbTeamLeft" class="sb-team home">
@@ -36,6 +36,7 @@
       </div>
     </div>
 
+    <!-- 4: 選手交代 (HOME) -->
     <div id="ovSubHome" class="overlay-item sub-card">
       <div class="sub-header">
         <span id="subHomeBar" class="sub-team-bar"></span>
@@ -49,6 +50,7 @@
       </table>
     </div>
 
+    <!-- 4: 選手交代 (AWAY) -->
     <div id="ovSubAway" class="overlay-item sub-card">
       <div class="sub-header">
         <span id="subAwayBar" class="sub-team-bar"></span>
@@ -62,6 +64,7 @@
       </table>
     </div>
 
+    <!-- 1-A / 1-B / 1-C: 下部スコア -->
     <div id="ovLowerScore" class="overlay-item lower-score-wrap mode-a tabular-nums">
       <div class="ls-scorers">
         <div id="lsScorersHome" class="ls-scorer-col home"></div>
@@ -85,7 +88,7 @@
       </div>
     </div>
 
-    <!-- 2. 右下: 解説・実況・天候 -->
+    <!-- 右下: 解説・実況・天候 -->
     <div id="ovBroadcastInfo" class="overlay-item broadcast-top-right">
       <div class="br-header">今日の試合</div>
       <div class="br-body">
@@ -98,9 +101,7 @@
       </div>
     </div>
 
-   
-
-    <!-- 4. キックオフタイトル -->
+    <!-- キックオフタイトル -->
     <div id="ovKickoffTitle" class="overlay-item kickoff-card">
       <div id="koTournament" class="ko-h1">---</div>
       <div class="ko-matchup">
@@ -114,7 +115,7 @@
       </div>
     </div>
 
-    <!-- 5. 選手情報カード -->
+    <!-- 選手情報カード -->
     <div id="ovPlayerCard" class="overlay-item player-card">
       <div class="pc-top">
         <span id="pcNumber" class="pc-num tabular-nums">---</span>
@@ -127,9 +128,7 @@
       </div>
     </div>
 
-
-
-    <!-- 8. HOME スタメン一覧 -->
+    <!-- HOME スタメン一覧 -->
     <div id="ovLineupHome" class="overlay-item lineup-panel">
       <div class="lu-header">
         <span id="luHomeTeam">---</span>
@@ -139,7 +138,7 @@
       <div id="luHomeBench" class="lu-bench">控え: ---</div>
     </div>
 
-    <!-- 9. AWAY スタメン一覧 -->
+    <!-- AWAY スタメン一覧 -->
     <div id="ovLineupAway" class="overlay-item lineup-panel">
       <div class="lu-header">
         <span id="luAwayTeam">---</span>
@@ -173,56 +172,66 @@
     fitStage();
 
     let currentState = JSON.parse(JSON.stringify(DEFAULT_STATE));
-    const subAnimTimers = { subHome: null, subAway: null };
-    const subResetTimers = { subHome: null, subAway: null };
-    const prevSubVisible = { subHome: false, subAway: false };
 
     function setVisible(id, flag) {
       const el = document.getElementById(id);
       if (el) el.classList.toggle("visible", Boolean(flag));
     }
 
-/* === PATCH output.html (triggerSubAnimation) === */
-
-
-    function triggerSubAnimation(cardId, key, isVisible) {
-      const card = document.getElementById(cardId);
-      if (!card) return;
-
-      if (isVisible && !prevSubVisible[key]) {
-        clearTimeout(subResetTimers[key]);
-        clearTimeout(subAnimTimers[key]);
-        card.classList.remove("sub-anim-swapped");
-        subAnimTimers[key] = setTimeout(() => {
-          card.classList.add("sub-anim-swapped");
-        }, 300);
-      } else if (!isVisible && prevSubVisible[key]) {
-        clearTimeout(subAnimTimers[key]);
-        clearTimeout(subResetTimers[key]);
-        // .overlay-item のフェードアウト (0.25s) 完了後に不可視状態で初期位置へ戻す
-        subResetTimers[key] = setTimeout(() => {
-          card.classList.remove("sub-anim-swapped");
-        }, 260);
-      }
-
-      prevSubVisible[key] = isVisible;
+    function formatHalfMinuteLabel(period, rawTime) {
+      const m = String(rawTime || "").replace(/[^0-9]/g, "");
+      if (!m) return "";
+      if (period === "H2" || period === "ET2") return `後 ${m}分`;
+      return `前 ${m}分`;
     }
 
-
-    function renderGoalEvents(containerId, eventsNode) {
+    function renderGoalEvents(containerId, eventsNode, period) {
       const el = document.getElementById(containerId);
       if (!el) return;
       el.innerHTML = "";
       if (!eventsNode) return;
       const list = Object.values(eventsNode).sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
       list.forEach((ev) => {
-        const div = document.createElement("div");
-        const name = safeText(ev.playerName);
-        const rawTime = String(ev.time || "").replace(/'/g, "").trim();
-        const timeText = rawTime ? `${rawTime}'` : "---";
-        div.textContent = `${name}（${timeText}）`;
-        el.appendChild(div);
+        const chip = document.createElement("div");
+        chip.className = "ls-scorer-chip";
+        const timeLbl = formatHalfMinuteLabel(ev.period || period, ev.time) || safeText(ev.time);
+        chip.innerHTML = `<span>${timeLbl}</span><span>${safeText(ev.playerName)}</span>`;
+        el.appendChild(chip);
       });
+    }
+
+    function renderSubTable(tbodyId, playersNode, entries, fallbackInId, fallbackOutId) {
+      const tbody = document.getElementById(tbodyId);
+      if (!tbody) return;
+      tbody.innerHTML = "";
+      let list = Array.isArray(entries) ? entries.filter((p) => p && (p.inId || p.outId)) : [];
+      if (list.length === 0 && (fallbackInId || fallbackOutId)) {
+        list = [{ inId: fallbackInId, outId: fallbackOutId }];
+      }
+      list.forEach((pair) => {
+        const pIn = findPlayer(playersNode, pair.inId);
+        const pOut = findPlayer(playersNode, pair.outId);
+        const tr = document.createElement("tr");
+        const inText = pIn ? `<span class="sub-in-badge">${safeText(pIn.number)}</span>${safeText(pIn.name)}` : "---";
+        const outText = pOut ? `<span class="sub-out-badge">${safeText(pOut.number)}</span>${safeText(pOut.name)}` : "---";
+        tr.innerHTML = `<td>${inText}</td><td>${outText}</td>`;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function resolveLowerScoreCenterText(m) {
+      const mode = m.lowerScoreMode || "A";
+      const period = m.period || "H1";
+      if (mode === "A") {
+        if (period === "H1") return "前半\n45分";
+        return PERIOD_LABELS[period] || "---";
+      }
+      if (mode === "B") {
+        if (period === "HT") return "前半終了\n45分";
+        if (period === "FT") return "試合終了";
+        return PERIOD_LABELS[period] || "---";
+      }
+      return PERIOD_LABELS[period] || "---";
     }
 
     function renderLineup(side, teamNode, playersNode) {
@@ -289,15 +298,21 @@
       document.getElementById("brVenue").textContent = safeText(m.venue);
       document.getElementById("brWeather").textContent = getEffectiveWeatherText(s.weather);
 
+      // 1-A / 1-B / 1-C 下部スコア
+      const lowerWrap = document.getElementById("ovLowerScore");
+      const lowerMode = (m.lowerScoreMode || "A").toLowerCase();
+      lowerWrap.classList.remove("mode-a", "mode-b", "mode-c");
+      lowerWrap.classList.add(`mode-${lowerMode}`);
+
       document.getElementById("lsNameHome").textContent = safeText(home.name);
       document.getElementById("lsNameAway").textContent = safeText(away.name);
       document.getElementById("lsColorHome").style.backgroundColor = home.color || "#333333";
       document.getElementById("lsColorAway").style.backgroundColor = away.color || "#666666";
       document.getElementById("lsScoreHome").textContent = m.scoreHome || 0;
       document.getElementById("lsScoreAway").textContent = m.scoreAway || 0;
-      document.getElementById("lsPeriod").textContent = PERIOD_LABELS[m.period] || "---";
-      renderGoalEvents("lsScorersHome", m.goalEvents && m.goalEvents.home);
-      renderGoalEvents("lsScorersAway", m.goalEvents && m.goalEvents.away);
+      document.getElementById("lsPeriod").textContent = resolveLowerScoreCenterText(m);
+      renderGoalEvents("lsScorersHome", m.goalEvents && m.goalEvents.home, m.period);
+      renderGoalEvents("lsScorersAway", m.goalEvents && m.goalEvents.away, m.period);
 
       document.getElementById("koTournament").textContent = safeText(m.tournament || m.matchTitle);
       document.getElementById("koHome").textContent = safeText(home.name);
@@ -314,21 +329,14 @@
       document.getElementById("pcPos").textContent = pcPlayer ? safeText(pcPlayer.position) : "---";
       document.getElementById("pcNote").textContent = pcPlayer ? safeText(pcPlayer.note) : "---";
 
-      const hIn = findPlayer(pl.home, sel.subHomeIn);
-      const hOut = findPlayer(pl.home, sel.subHomeOut);
+      // 4: 選手交代（複数行・アニメなし）
+      document.getElementById("subHomeBar").style.backgroundColor = home.color || "#333333";
       document.getElementById("subHomeTeam").textContent = safeText(home.name);
-      document.getElementById("subHomeInNum").textContent = hIn ? safeText(hIn.number) : "---";
-      document.getElementById("subHomeInName").textContent = hIn ? safeText(hIn.name) : "---";
-      document.getElementById("subHomeOutNum").textContent = hOut ? safeText(hOut.number) : "---";
-      document.getElementById("subHomeOutName").textContent = hOut ? safeText(hOut.name) : "---";
+      renderSubTable("subHomeRows", pl.home, sel.subHomeList, sel.subHomeIn, sel.subHomeOut);
 
-      const aIn = findPlayer(pl.away, sel.subAwayIn);
-      const aOut = findPlayer(pl.away, sel.subAwayOut);
+      document.getElementById("subAwayBar").style.backgroundColor = away.color || "#666666";
       document.getElementById("subAwayTeam").textContent = safeText(away.name);
-      document.getElementById("subAwayInNum").textContent = aIn ? safeText(aIn.number) : "---";
-      document.getElementById("subAwayInName").textContent = aIn ? safeText(aIn.name) : "---";
-      document.getElementById("subAwayOutNum").textContent = aOut ? safeText(aOut.number) : "---";
-      document.getElementById("subAwayOutName").textContent = aOut ? safeText(aOut.name) : "---";
+      renderSubTable("subAwayRows", pl.away, sel.subAwayList, sel.subAwayIn, sel.subAwayOut);
 
       renderLineup("home", home, pl.home);
       renderLineup("away", away, pl.away);
@@ -342,62 +350,6 @@
       setVisible("ovSubAway", d.subAway);
       setVisible("ovLineupHome", d.lineupHome);
       setVisible("ovLineupAway", d.lineupAway);
-
-      triggerSubAnimation("ovSubHome", "subHome", Boolean(d.subHome));
-      triggerSubAnimation("ovSubAway", "subAway", Boolean(d.subAway));
-    }
-/* === PATCH output.html (<script> 内) === */
-    function formatHalfMinuteLabel(period, rawTime) {
-      const m = String(rawTime || "").replace(/[^0-9]/g, "");
-      if (!m) return "";
-      if (period === "H2" || period === "ET2") return `後 ${m}分`;
-      return `前 ${m}分`;
-    }
-
-    function renderGoalEvents(containerId, eventsNode, period) {
-      const el = document.getElementById(containerId);
-      if (!el) return;
-      el.innerHTML = "";
-      if (!eventsNode) return;
-      const list = Object.values(eventsNode).sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
-      list.forEach((ev) => {
-        const chip = document.createElement("div");
-        chip.className = "ls-scorer-chip";
-        const timeLbl = formatHalfMinuteLabel(ev.period || period, ev.time) || safeText(ev.time);
-        chip.innerHTML = `<span>${timeLbl}</span><span>${safeText(ev.playerName)}</span>`;
-        el.appendChild(chip);
-      });
-    }
-
-    function renderSubTable(tbodyId, playersNode, entries) {
-      const tbody = document.getElementById(tbodyId);
-      if (!tbody) return;
-      tbody.innerHTML = "";
-      const list = Array.isArray(entries) ? entries : [];
-      list.forEach((pair) => {
-        const pIn = findPlayer(playersNode, pair && pair.inId);
-        const pOut = findPlayer(playersNode, pair && pair.outId);
-        const tr = document.createElement("tr");
-        const inText = pIn ? `<span class="sub-in-badge">${safeText(pIn.number)}</span>${safeText(pIn.name)}` : "---";
-        const outText = pOut ? `<span class="sub-out-badge">${safeText(pOut.number)}</span>${safeText(pOut.name)}` : "---";
-        tr.innerHTML = `<td>${inText}</td><td>${outText}</td>`;
-        tbody.appendChild(tr);
-      });
-    }
-
-    function resolveLowerScoreCenterText(m) {
-      const mode = m.lowerScoreMode || "A";
-      const period = m.period || "H1";
-      if (mode === "A") {
-        if (period === "H1") return "前半\n45分";
-        return PERIOD_LABELS[period] || "---";
-      }
-      if (mode === "B") {
-        if (period === "HT") return "前半終了\n45分";
-        if (period === "FT") return "試合終了";
-        return PERIOD_LABELS[period] || "---";
-      }
-      return PERIOD_LABELS[period] || "---";
     }
 
     setInterval(() => {
